@@ -3,15 +3,19 @@
  * gravity minus the floor acceleration (d'Alembert). That is exact for a rigid room and is checked against a floor
  * that really moves in scripts/validate.ts.
  */
-import RAPIER from '@dimforge/rapier3d-deterministic-compat'
+import RAPIER from '@dimforge/rapier3d-simd-compat'
 import { buildBodies, type Body } from './bodies.ts'
-import { axes, footprint, obbHit, wayOut, type Footprint, type Obstacle, type Pose, type Pt } from './geometry.ts'
+import { axes, distPoly, footprint, obbHit, wayOut, type Footprint, type Obstacle, type Pose, type Pt } from './geometry.ts'
 import { sampler, type MotionLib, type Shake } from './motion.ts'
 import { front, type Room } from './room.ts'
 
-export const G = 9.80665, STEP = 1 / 240, EVERY = 4
+export const G = 9.80665, STEP = 1 / 120, EVERY = 2
+/** floor acceleration, g, too weak to start any movement (lowest friction 0.2, slimmest furniture b/h about 0.14) */
+const QUIET = 0.05
 /** energy above which a hit counts, joules: NATO AOP-39 ed. 3 and MIL-STD-2105D use 20 J for a hazardous fragment */
 export const HIT_J = 20
+export const CELL = 0.1
+export const gridOf = (room: Pick<Room, 'w' | 'd'>) => ({ nx: Math.ceil(room.w / CELL - 1e-6), nz: Math.ceil(room.d / CELL - 1e-6) })
 export const TOPPLE = 30 * Math.PI / 180
 /** assumed strength of one wall bracket, newtons; varied by +-30 % between shakes */
 export const BRACKET_N = 1000
@@ -30,6 +34,8 @@ export interface RunResult {
   pull: Record<string, number>; broke: string[]
   /** where fallen things ended: body index and outline on the floor */
   landed: { body: number; item: string; poly: Pt[] }[]
+  /** floor squares of CELL metres that something with at least HIT_J of energy passed over below head height: 1 = hit */
+  swept: Uint8Array
   traj?: Trajectory
 }
 /** poses of every body at 60 frames a second: x y z qx qy qz qw */
@@ -81,9 +87,26 @@ export function runShake(room: Room, lib: MotionLib, shake: Shake, opt: { record
   const pose = (k: number): Pose => { const t = rbs[k].translation(), q = rbs[k].rotation(); return { x: t.x, y: t.y, z: t.z, qx: q.x, qy: q.y, qz: q.z, qw: q.w } }
   const save = (fr: number, P: Pose[]) => { if (data) P.forEach((p, k) => data.set([p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw], (fr * nb + k) * 7)) }
   let P = bodies.map((_, k) => pose(k)); save(0, P)
+  const { nx, nz } = gridOf(room), swept = new Uint8Array(nx * nz), lie = beds.map(b => ({ top: 2 * b.half[1], fp: footprint(startPose(b), b.half).poly }))
+  const sweep = (p: Pose, half: readonly number[]) => {
+    const { poly, y0 } = footprint(p, half); if (y0 > 1.7) return
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+    for (const q of poly) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]) }
+    for (let j = Math.max(0, Math.floor(z0 / CELL)); j < Math.min(nz, z1 / CELL); j++) for (let i = Math.max(0, Math.floor(x0 / CELL)); i < Math.min(nx, x1 / CELL); i++) {
+      const x = (i + 0.5) * CELL, z = (j + 0.5) * CELL
+      if (swept[j * nx + i] || distPoly(x, z, poly) > 0) continue
+      if (y0 > 0.25 && lie.some(l => y0 > l.top + 0.25 && distPoly(x, z, l.fp) === 0)) continue // still above someone lying down
+      swept[j * nx + i] = 1
+    }
+  }
 
+  // Nothing in a room at rest can tip or slide below QUIET, so the weak beginning and end need no physics.
+  let first = steps, last = 0
+  for (let s = 0; s < steps; s++) { const a = m.acc(s * STEP); if (Math.hypot(a.x, a.z) > QUIET) { first = Math.min(first, s); last = s } }
+  let still = false
   for (let s = 0; s < steps; s++) {
     const t = s * STEP, a = m.acc(t)
+    if (s < first - 12 || (still && s > last)) { if ((s + 1) % EVERY === 0) save((s + 1) / EVERY, P); if (!data && s > last) break; continue }
     world.gravity = { x: -a.x * G, y: -(1 + a.y) * G, z: -a.z * G }
     for (const b of brackets) if (b.alive) {
       b.rb.resetForces(false); b.rb.resetTorques(false)
@@ -100,6 +123,7 @@ export function runShake(room: Room, lib: MotionLib, shake: Shake, opt: { record
     world.step()
     if ((s + 1) % EVERY) continue
     P = bodies.map((_, k) => pose(k)); save((s + 1) / EVERY, P)
+    if (s > last) still = rbs.every((b, k) => { if (bodies[k].fixed) return true; const v = b.linvel(), w = b.angvel(); return Math.hypot(v.x, v.y, v.z) < 0.02 && Math.hypot(w.x, w.y, w.z) < 0.05 })
     // the space a lying person takes up: the bed top, 22 cm high
     const zones = beds.map(b => { const p = P[b.index], R = axes(p), up = b.half[1] + 0.11; return { c: [p.x + R[3] * up, p.y + R[4] * up, p.z + R[5] * up], h: [Math.max(0.2, b.half[0] - 0.08), 0.11, b.half[2] - 0.08], R } })
     for (const b of bodies) {
@@ -109,6 +133,7 @@ export function runShake(room: Room, lib: MotionLib, shake: Shake, opt: { record
       const v = rbs[k].linvel(), w = rbs[k].angvel(); let J = 0.5 * b.mass * (v.x ** 2 + v.y ** 2 + v.z ** 2)
       for (let j = 0; j < 3; j++) J += 0.5 * b.inertia[j] * (w.x * R[3 * j] + w.y * R[3 * j + 1] + w.z * R[3 * j + 2]) ** 2
       J *= f
+      if (J >= HIT_J) sweep(P[k], b.half)
       const old = hits.get(k)
       if (J >= HIT_J && J > (old?.J ?? 0) && zones.some(z => obbHit([P[k].x, P[k].y, P[k].z], b.half, R, z.c, z.h, z.R))) hits.set(k, { body: k, item: b.item, J, t: old?.t ?? t })
     }
@@ -126,7 +151,7 @@ export function runShake(room: Room, lib: MotionLib, shake: Shake, opt: { record
   const out = wayOut(room, obs, starts), pull: Record<string, number> = {}
   for (const b of brackets) pull[b.item] = b.peak
   world.free()
-  return { shake, tilt, toppled, fell, hits: [...hits.values()], blocked: !out.open, blockers: out.blockers, path: out.path, pull, broke: Object.keys(broke), landed, traj: data ? { fps: 1 / (STEP * EVERY), frames, bodies: nb, data, broke } : undefined }
+  return { shake, tilt, toppled, fell, hits: [...hits.values()], blocked: !out.open, blockers: out.blockers, path: out.path, swept, pull, broke: Object.keys(broke), landed, traj: data ? { fps: 1 / (STEP * EVERY), frames, bodies: nb, data, broke } : undefined }
 }
 /** the shake went badly: something heavy or fast reached the bed, or there was no way to the door */
 export const harmful = (r: Pick<RunResult, 'hits' | 'blocked'>) => r.hits.length > 0 || r.blocked

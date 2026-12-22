@@ -1,0 +1,362 @@
+{
+ "step120": {
+  "thr": [
+   {
+    "b": 0.3,
+    "h": 0.6,
+    "engine": 0.4967,
+    "theory": 0.5
+   },
+   {
+    "b": 0.3,
+    "h": 1.2,
+    "engine": 0.2492,
+    "theory": 0.25
+   },
+   {
+    "b": 0.6,
+    "h": 2.1,
+    "engine": 0.2852,
+    "theory": 0.2857
+   },
+   {
+    "b": 0.4,
+    "h": 2,
+    "engine": 0.1996,
+    "theory": 0.2
+   },
+   {
+    "b": 0.28,
+    "h": 2,
+    "engine": 0.1396,
+    "theory": 0.14
+   }
+  ],
+  "rock": [
+   {
+    "b": 0.4,
+    "h": 2,
+    "firstImpact": 0.5,
+    "theory": 0.4904,
+    "swings": [
+     0.5,
+     0.372,
+     0.296,
+     0.228,
+     0.186
+    ],
+    "swingsTheory": [
+     0.5,
+     0.422,
+     0.361,
+     0.311,
+     0.269
+    ]
+   },
+   {
+    "b": 0.6,
+    "h": 2.1,
+    "firstImpact": 0.5167,
+    "theory": 0.5075,
+    "swings": [
+     0.5,
+     0.324,
+     0.229,
+     0.161,
+     0.116
+    ],
+    "swingsTheory": [
+     0.5,
+     0.36,
+     0.268,
+     0.203,
+     0.156
+    ]
+   },
+   {
+    "b": 0.28,
+    "h": 2,
+    "firstImpact": 0.5,
+    "theory": 0.488,
+    "swings": [
+     0.5,
+     0.394,
+     0.325,
+     0.266,
+     0.224
+    ],
+    "swingsTheory": [
+     0.5,
+     0.459,
+     0.423,
+     0.391,
+     0.362
+    ]
+   }
+  ],
+  "sl": [
+   {
+    "mu": 0.2,
+    "v": 1,
+    "engine": 0.2539,
+    "theory": 0.2549
+   },
+   {
+    "mu": 0.4,
+    "v": 1.5,
+    "engine": 0.2852,
+    "theory": 0.2868
+   }
+  ],
+  "frames": [
+   {
+    "record": "darfield-HORC",
+    "pushedFrame": 0.1,
+    "movingFloor": 0.16,
+    "housner": 0.24
+   },
+   {
+    "record": "christchurch-REHS",
+    "pushedFrame": 1.52,
+    "movingFloor": 3.07,
+    "housner": 57.32
+   },
+   {
+    "record": "norcia-T1299",
+    "pushedFrame": 0.13,
+    "movingFloor": 0.29,
+    "housner": 0.15
+   },
+   {
+    "record": "ridgecrest-CLC",
+    "pushedFrame": 0,
+    "movingFloor": 0.01,
+    "housner": 0
+   }
+  ]
+ },
+ "step240": {
+  "thr": [
+   {
+    "b": 0.3,
+    "h": 0.6,
+    "engine": 0.4991,
+    "theory": 0.5
+   },
+   {
+    "b": 0.3,
+    "h": 1.2,
+    "engine": 0.2498,
+    "theory": 0.25
+   },
+   {
+    "b": 0.6,
+    "h": 2.1,
+    "engine": 0.2856,
+    "theory": 0.2857
+   },
+   {
+    "b": 0.4,
+    "h": 2,
+    "engine": 0.2,
+    "theory": 0.2
+   },
+   {
+    "b": 0.28,
+    "h": 2,
+    "engine": 0.14,
+    "theory": 0.14
+   }
+  ],
+  "rock": [
+   {
+    "b": 0.4,
+    "h": 2,
+    "firstImpact": 0.5,
+    "theory": 0.4904,
+    "swings": [
+     0.5,
+     0.389,
+     0.313,
+     0.251,
+     0.208
+    ],
+    "swingsTheory": [
+     0.5,
+     0.422,
+     0.361,
+     0.311,
+     0.269
+    ]
+   },
+   {
+    "b": 0.6,
+    "h": 2.1,
+    "firstImpact": 0.5167,
+    "theory": 0.5075,
+    "swings": [
+     0.5,
+     0.339,
+     0.244,
+     0.174,
+     0.127
+    ],
+    "swingsTheory": [
+     0.5,
+     0.36,
+     0.268,
+     0.203,
+     0.156
+    ]
+   },
+   {
+    "b": 0.28,
+    "h": 2,
+    "firstImpact": 0.4958,
+    "theory": 0.488,
+    "swings": [
+     0.5,
+     0.408,
+     0.345,
+     0.29,
+     0.25
+    ],
+    "swingsTheory": [
+     0.5,
+     0.459,
+     0.423,
+     0.391,
+     0.362
+    ]
+   }
+  ],
+  "sl": [
+   {
+    "mu": 0.2,
+    "v": 1,
+    "engine": 0.2544,
+    "theory": 0.2549
+   },
+   {
+    "mu": 0.4,
+    "v": 1.5,
+    "engine": 0.286,
+    "theory": 0.2868
+   }
+  ],
+  "frames": [
+   {
+    "record": "darfield-HORC",
+    "pushedFrame": 0.09,
+    "movingFloor": 0.13,
+    "housner": 0.24
+   },
+   {
+    "record": "christchurch-REHS",
+    "pushedFrame": 3.11,
+    "movingFloor": 3.34,
+    "housner": 57.32
+   },
+   {
+    "record": "norcia-T1299",
+    "pushedFrame": 0.12,
+    "movingFloor": 0.22,
+    "housner": 0.15
+   },
+   {
+    "record": "ridgecrest-CLC",
+    "pushedFrame": 0,
+    "movingFloor": 0.01,
+    "housner": 0
+   }
+  ]
+ },
+ "overturning120": [
+  {
+   "pga": 0.2,
+   "n": 72,
+   "engine": 2,
+   "theory": 2,
+   "agree": 70
+  },
+  {
+   "pga": 0.3,
+   "n": 72,
+   "engine": 12,
+   "theory": 11,
+   "agree": 69
+  },
+  {
+   "pga": 0.4,
+   "n": 72,
+   "engine": 16,
+   "theory": 23,
+   "agree": 63
+  },
+  {
+   "pga": 0.6,
+   "n": 72,
+   "engine": 37,
+   "theory": 41,
+   "agree": 58
+  },
+  {
+   "pga": 0.8,
+   "n": 72,
+   "engine": 51,
+   "theory": 49,
+   "agree": 62
+  },
+  {
+   "pga": 1,
+   "n": 72,
+   "engine": 52,
+   "theory": 60,
+   "agree": 64
+  }
+ ],
+ "overturning240": [
+  {
+   "pga": 0.2,
+   "n": 72,
+   "engine": 2,
+   "theory": 2,
+   "agree": 70
+  },
+  {
+   "pga": 0.3,
+   "n": 72,
+   "engine": 11,
+   "theory": 11,
+   "agree": 68
+  },
+  {
+   "pga": 0.4,
+   "n": 72,
+   "engine": 17,
+   "theory": 23,
+   "agree": 66
+  },
+  {
+   "pga": 0.6,
+   "n": 72,
+   "engine": 36,
+   "theory": 41,
+   "agree": 59
+  },
+  {
+   "pga": 0.8,
+   "n": 72,
+   "engine": 50,
+   "theory": 49,
+   "agree": 61
+  },
+  {
+   "pga": 1,
+   "n": 72,
+   "engine": 55,
+   "theory": 60,
+   "agree": 63
+  }
+ ]
+}
