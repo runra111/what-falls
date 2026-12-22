@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.venv/
+data-raw/
+submission/video.mp4
+submission/work/
+*.log
+.tmp/
+test-results/
+.tmp-*

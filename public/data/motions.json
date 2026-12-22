@@ -1,0 +1,194 @@
+{
+ "fs": 50,
+ "layout": "int16 LE: accE,accN,accZ (g), dispE,dispN,dispZ (m); multiply by scale",
+ "events": {
+  "darfield": {
+   "name": "Darfield",
+   "country": "New Zealand",
+   "date": "2010-09-04",
+   "mw": 7.1,
+   "source": "GeoNet"
+  },
+  "christchurch": {
+   "name": "Christchurch",
+   "country": "New Zealand",
+   "date": "2011-02-22",
+   "mw": 6.2,
+   "source": "GeoNet"
+  },
+  "kaikoura": {
+   "name": "Kaikoura",
+   "country": "New Zealand",
+   "date": "2016-11-14",
+   "mw": 7.8,
+   "source": "GeoNet"
+  },
+  "norcia": {
+   "name": "Norcia",
+   "country": "Italy",
+   "date": "2016-10-30",
+   "mw": 6.5,
+   "source": "INGV"
+  },
+  "anchorage": {
+   "name": "Anchorage",
+   "country": "Alaska, USA",
+   "date": "2018-11-30",
+   "mw": 7.1,
+   "source": "USGS / EarthScope"
+  },
+  "ridgecrest": {
+   "name": "Ridgecrest",
+   "country": "California, USA",
+   "date": "2019-07-05",
+   "mw": 7.1,
+   "source": "SCEDC"
+  }
+ },
+ "records": [
+  {
+   "id": "darfield-HORC",
+   "event": "darfield",
+   "station": "HORC",
+   "n": 962,
+   "offset": 0,
+   "accScale": 2.0360875028416897e-05,
+   "dispScale": 8.870845893649583e-06,
+   "pga": 0.47958,
+   "pgaV": 0.65155,
+   "pgd": 0.3102
+  },
+  {
+   "id": "darfield-GDLC",
+   "event": "darfield",
+   "station": "GDLC",
+   "n": 1173,
+   "offset": 11544,
+   "accScale": 2.5441649465726224e-05,
+   "dispScale": 1.360256890817071e-05,
+   "pga": 0.64918,
+   "pgaV": 0.81413,
+   "pgd": 0.4774
+  },
+  {
+   "id": "christchurch-CCCC",
+   "event": "christchurch",
+   "station": "CCCC",
+   "n": 787,
+   "offset": 25620,
+   "accScale": 1.922722974801691e-05,
+   "dispScale": 5.534031518235659e-06,
+   "pga": 0.39402,
+   "pgaV": 0.61527,
+   "pgd": 0.2202
+  },
+  {
+   "id": "christchurch-REHS",
+   "event": "christchurch",
+   "station": "REHS",
+   "n": 815,
+   "offset": 35064,
+   "accScale": 2.2603531493468838e-05,
+   "dispScale": 8.295729176947033e-06,
+   "pga": 0.52084,
+   "pgaV": 0.53248,
+   "pgd": 0.3037
+  },
+  {
+   "id": "kaikoura-KEKS",
+   "event": "kaikoura",
+   "station": "KEKS",
+   "n": 1600,
+   "offset": 44844,
+   "accScale": 3.21133740608269e-05,
+   "dispScale": 5.707442271783199e-06,
+   "pga": 0.86907,
+   "pgaV": 0.32296,
+   "pgd": 0.1905
+  },
+  {
+   "id": "kaikoura-WDFS",
+   "event": "kaikoura",
+   "station": "WDFS",
+   "n": 1600,
+   "offset": 64044,
+   "accScale": 3.5228853177336236e-05,
+   "dispScale": 6.497857210449997e-06,
+   "pga": 0.99338,
+   "pgaV": 0.32619,
+   "pgd": 0.2365
+  },
+  {
+   "id": "norcia-T1299",
+   "event": "norcia",
+   "station": "T1299",
+   "n": 598,
+   "offset": 83244,
+   "accScale": 1.3818295694075245e-05,
+   "dispScale": 1.416843339006562e-06,
+   "pga": 0.31447,
+   "pgaV": 0.27179,
+   "pgd": 0.048
+  },
+  {
+   "id": "norcia-MZ04",
+   "event": "norcia",
+   "station": "MZ04",
+   "n": 596,
+   "offset": 90420,
+   "accScale": 1.6806507198459428e-05,
+   "dispScale": 4.877144612957317e-06,
+   "pga": 0.48012,
+   "pgaV": 0.25963,
+   "pgd": 0.1562
+  },
+  {
+   "id": "ridgecrest-CCC",
+   "event": "ridgecrest",
+   "station": "CCC",
+   "n": 938,
+   "offset": 97572,
+   "accScale": 1.600640046368376e-05,
+   "dispScale": 6.366973615146465e-06,
+   "pga": 0.48785,
+   "pgaV": 0.36136,
+   "pgd": 0.2555
+  },
+  {
+   "id": "ridgecrest-CLC",
+   "event": "ridgecrest",
+   "station": "CLC",
+   "n": 1098,
+   "offset": 108828,
+   "accScale": 1.4233061014275908e-05,
+   "dispScale": 4.252784282756982e-06,
+   "pga": 0.36753,
+   "pgaV": 0.30726,
+   "pgd": 0.1371
+  },
+  {
+   "id": "anchorage-8027",
+   "event": "anchorage",
+   "station": "8027",
+   "n": 1600,
+   "offset": 122004,
+   "accScale": 1.3956036326010083e-05,
+   "dispScale": 2.4863035998567796e-06,
+   "pga": 0.28916,
+   "pgaV": 0.14469,
+   "pgd": 0.0807
+  },
+  {
+   "id": "anchorage-8036",
+   "event": "anchorage",
+   "station": "8036",
+   "n": 1600,
+   "offset": 141204,
+   "accScale": 1.2572941795728983e-05,
+   "dispScale": 2.8275828652325553e-06,
+   "pga": 0.32856,
+   "pgaV": 0.2223,
+   "pgd": 0.0951
+  }
+ ]
+}
