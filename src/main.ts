@@ -111,7 +111,7 @@ async function findFixes() {
   } catch (e) { S.fixing = false; quiet(e) }
 }
 async function compare(on: boolean) {
-  S.compare = on && S.plan ? S.plan.room : null; S.play = null; S.view = S.view === 'all' ? '3d' : S.view; showRoom(false); drawPanel(); drawBar()
+  S.compare = on && S.plan ? S.plan.room : null; if (S.sum) $('#now').textContent = S.compare ? `${S.sum.harm.k} of ${N} end badly now, ${S.plan!.steps.at(-1)!.harm.k} with the fixes.` : `${S.sum.harm.k} of ${N} shakes end badly.`; S.play = null; S.view = S.view === 'all' ? '3d' : S.view; showRoom(false); drawPanel(); drawBar()
   if (!S.compare) return heat()
   const base = done(), pr = S.plan!.runs; let k = base.findIndex((r, i) => harmful(r) && !harmful(pr[i]) && r.hits.length > 0); if (k < 0) k = base.findIndex((r, i) => harmful(r) && !harmful(pr[i])); if (k < 0) k = base.findIndex((r, i) => r.landed.length > pr[i].landed.length)
   await replay(Math.max(0, k)).catch(quiet)
@@ -178,9 +178,9 @@ function drawBar() {
   const change = (fn: () => void) => () => { fn(); if (S.runs.length) { dropResults(); S.tab = S.tab === 'fix' ? 'result' : S.tab; showRoom() } drawPanel(); drawBar() }
   const levels = h('fieldset', { class: 'levels' }, h('legend', null, 'How strong is the shaking?'), INTENSITIES.map(m => {
     const id = 'mmi' + m, lo = mmiToPga(m - 0.5) * f, hi = mmiToPga(m + 0.5) * f
-    return h('label', { class: S.level === id ? 'on' : '' }, h('input', { type: 'radio', name: 'level', checked: S.level === id, 'data-k': id, onchange: change(() => { S.level = id }) }), h('b', null, MMI[m][0]), h('span', null, MMI[m][1]), h('small', null, `${lo.toFixed(2)}\u2013${hi.toFixed(2)} g`))
+    return h('label', { class: S.level === id ? 'on' : '', title: `${MMI[m][1]}, ${lo.toFixed(2)}\u2013${hi.toFixed(2)} g on your floor` }, h('input', { type: 'radio', name: 'level', checked: S.level === id, 'data-k': id, onchange: change(() => { S.level = id }) }), h('b', null, MMI[m][0]), h('span', null, MMI[m][1]), h('small', null, `${lo.toFixed(2)}\u2013${hi.toFixed(2)} g`))
   }))
-  const pick = h('label', { class: 'pick' }, h('span', null, 'Or one real earthquake, as recorded'), h('select', { 'data-k': 'quake', onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value; change(() => { S.level = v || 'mmi8' })() } },
+  const pick = h('label', { class: 'pick' }, h('span', null, 'Or a real earthquake, as recorded'), h('select', { 'data-k': 'quake', onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value; change(() => { S.level = v || 'mmi8' })() } },
     h('option', { value: '', selected: !quake }, 'Choose a recording'), ev.map(([id, e]) => h('option', { value: id, selected: S.level === id }, `${e.name}, ${e.country}, ${e.date.slice(0, 4)}, M${e.mw}`))))
   const num = (k: 'floor' | 'storeys', t: string) => h('input', { type: 'number', min: 1, max: 60, value: S[k], 'aria-label': t, 'data-k': k, onchange: (e: Event) => { const v = Math.round(Number((e.target as HTMLInputElement).value)); change(() => { S[k] = Math.min(60, Math.max(1, v || 1)); if (k === 'floor') S.storeys = Math.max(S.storeys, S.floor); else S.floor = Math.min(S.floor, S.storeys) })() } })
   const go = h('button', { type: 'button', class: 'go', 'data-k': 'go', onclick: () => void shakeIt() }, S.runs.length ? 'Shake again' : 'Shake this room')
@@ -197,7 +197,7 @@ function drawBar() {
     low = h('div', { class: 'tape' }, h('button', { type: 'button', class: 'play', 'data-k': 'play', 'aria-label': p.on ? 'Pause' : 'Play', onclick: () => { if (p.t >= p.end) p.t = 0; p.on = !p.on; last = performance.now(); if (p.on) stage?.models.forEach(m => m.setHeat(null, 0)); drawBar(); redraw() } }, p.on ? h('i', { class: 'pause' }) : h('i', { class: 'tri' })),
       h('div', { class: 'wave' }, h('canvas', { id: 'wave' }), h('input', { id: 'seek', type: 'range', min: 0, max: p.end, step: 0.02, value: p.t, 'aria-label': 'Time in the shake, seconds', 'data-k': 'seek', oninput: (x: Event) => { p.on = false; p.t = Number((x.target as HTMLInputElement).value); stage?.models.forEach(m => m.setHeat(null, 0)); redraw() }, onchange: () => drawBar() })),
       h('button', { type: 'button', class: 'slow', 'data-k': 'slow', 'aria-pressed': S.speed < 1 ? 'true' : 'false', onclick: () => { S.speed = S.speed < 1 ? 1 : 0.25; drawBar() } }, 'Slow motion'),
-      h('p', null, `Shake ${p.k + 1} of ${N}. ${e.name} ${e.date.slice(0, 4)}, station ${r.station}${Math.abs(p.shake.scale - 1) > 0.02 ? `, scaled \u00d7${p.shake.scale.toFixed(2)}` : ''}, peak ${p.shake.pga.toFixed(2)} g on your floor.`))
+      h('p', null, `Shake ${p.k + 1} of ${N}: ${e.name} ${e.date.slice(0, 4)}, station ${r.station}${Math.abs(p.shake.scale - 1) > 0.02 ? `, \u00d7${p.shake.scale.toFixed(2)}` : ''}, peak ${p.shake.pga.toFixed(2)} g on your floor.`))
   }
   bar.className = S.runs.length ? 'ran' : ''; bar.replaceChildren(...[top, views || low ? h('div', { class: 'run' }, low, views) : null].filter(Boolean) as HTMLElement[]); drawWave(); requestAnimationFrame(() => stage?.setInset(insets()))
 }
@@ -232,11 +232,11 @@ function roomTab() {
   const r = S.room, i = item(), start = (n: RoomName) => { S.undo = S.room; S.sel = null; setRoom(exampleRoom(n), false); S.preset = n; drawPanel() }
   if (i) return itemCard(i)
   const opening = (k: 'door' | 'window') => { const o = r[k], L = o.side === 'n' || o.side === 's' ? r.w : r.d; return [
-    pickOne(k === 'door' ? 'Door is in the' : 'Window is in the', k, o.side, (['n', 'e', 's', 'w'] as Side[]).map(s => [s, sideName[s]]), side => setRoom(fitRoom({ ...r, [k]: { ...o, side } }))),
+    pickOne(k === 'door' ? 'Wall with the door' : 'Wall with the window', k, o.side, (['n', 'e', 's', 'w'] as Side[]).map(s => [s, sideName[s]]), side => setRoom(fitRoom({ ...r, [k]: { ...o, side } }))),
     h('div', { class: 'dims two' }, dim('Centre from left', o.at, k + 'at', at => setRoom(fitRoom({ ...r, [k]: { ...o, at } })), [0.3, L]), dim('Width', o.w, k + 'w', w => setRoom(fitRoom({ ...r, [k]: { ...o, w } })), [0.6, 2.6]))] }
   const warn = r.items.filter(o => blocksDoor(r, o)), out = wayOutNow(r)
   return [
-    h('fieldset', { class: 'seg' }, h('legend', null, 'Start from'), ([['bedroom', 'Bedroom'], ['kids', 'Children'], ['studio', 'Studio'], ['empty', 'Empty']] as [RoomName, string][]).map(([n, t]) => h('label', { class: S.preset === n ? 'on' : '' }, h('input', { type: 'radio', name: 'preset', checked: S.preset === n, 'data-k': 'p' + n, onclick: () => start(n) }), t))),
+    h('fieldset', { class: 'seg' }, h('legend', null, 'Start from'), ([['bedroom', 'Bedroom'], ['kids', 'Kids'], ['studio', 'Studio'], ['empty', 'Empty']] as [RoomName, string][]).map(([n, t]) => h('label', { class: S.preset === n ? 'on' : '' }, h('input', { type: 'radio', name: 'preset', checked: S.preset === n, 'data-k': 'p' + n, onclick: () => start(n) }), t))),
     h('div', { class: 'dims' }, dim('Width', r.w, 'rw', w => setRoom(fitRoom({ ...r, w }), false), [1.8, 8]), dim('Depth', r.d, 'rd', d => setRoom(fitRoom({ ...r, d }), false), [1.8, 8]), dim('Ceiling', r.h, 'rh', c => setRoom(fitRoom({ ...r, h: c }), false), [2.2, 3.5])),
     h('h2', null, 'Furniture'), r.items.length ? null : h('p', { class: 'hint' }, 'The room is empty. Add your bed first, then the tall things.'),
     h('ul', { class: 'list' }, r.items.map(o => h('li', null, h('button', { type: 'button', 'data-k': 'i' + o.id, onclick: () => pick(o.id) }, h('span', null, label(r, o)), h('small', null, o.kind === 'wallshelf' ? `${length(o.w, S.units)} wide, ${length(o.h, S.units)} up` : `${length(o.w, S.units)} \u00d7 ${length(o.d, S.units)}, ${length(o.h, S.units)} high`))))),

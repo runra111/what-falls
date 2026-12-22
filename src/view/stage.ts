@@ -35,7 +35,7 @@ export class Stage {
   private queued = false
   private mat: THREE.Mesh
   private print = new THREE.Group()
-  private mark: THREE.LineSegments | null = null
+  private mark: THREE.Group | null = null
   private inset: Insets = { left: 0, right: 0, top: 0, bottom: 0 }
   private size = { w: 1, h: 1 }
   private centre = new THREE.Vector3()
@@ -51,7 +51,8 @@ export class Stage {
     this.scene.background = new THREE.Color(MAT)
     this.key = this.light(1.95, 2048, 3); this.fills = [0, 1, 2].map(() => this.light(0.56, 1024, 6))
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#cfe0d6', 0.85), this.print)
-    this.mat = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ roughness: 0.95 })); this.mat.rotation.x = -Math.PI / 2; this.mat.position.y = -0.05; this.mat.receiveShadow = true; this.scene.add(this.mat)
+    this.mat = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: new THREE.Color().setScalar(0.884) })); // so the lit mat matches the page's green
+    this.mat.rotation.x = -Math.PI / 2; this.mat.position.y = -0.05; this.mat.receiveShadow = true; this.scene.add(this.mat)
     const opt = { type: THREE.HalfFloatType, depthBuffer: true } as const
     this.rt = new THREE.WebGLRenderTarget(4, 4, { ...opt, samples: 4 }); this.acc = new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType, depthBuffer: false })
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { tx: { value: null }, a: { value: 1 }, out_: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 v;uniform sampler2D tx;uniform float a;uniform float out_;
@@ -126,7 +127,7 @@ void main(){vec3 c=texture2D(tx,v).rgb;if(out_>.5){c=mix(c,1.-exp(-(c-.72)/.28)*
     g.fillStyle = MAT; g.fillRect(0, 0, S, S); g.strokeStyle = LINE
     for (let k = 0; k <= sub; k++) { const p = k * S / sub; g.globalAlpha = k % sub === 0 ? 0.62 : k % (sub / 2) === 0 ? 0.24 : 0.1; g.lineWidth = k % sub === 0 ? (met ? 7 : 12) : met ? 3 : 7; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.moveTo(0, p); g.lineTo(S, p); g.stroke() }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(80 / tile, 80 / tile); t.offset.set(-40 / tile % 1, -40 / tile % 1); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16
-    const m = this.mat.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.map = t; m.needsUpdate = true
+    const m = this.mat.material as THREE.MeshLambertMaterial; m.map?.dispose(); m.map = t; m.needsUpdate = true
     for (const o of [...this.print.children]) { this.print.remove(o); const q = o as THREE.Mesh; q.geometry.dispose(); (q.material as THREE.MeshBasicMaterial).map?.dispose() }
     this.models.forEach((q, k) => { const o = this.offsetOf(k), r = q.room; this.label(length(r.w, this.units), r.w, o.x + r.w / 2, o.z + r.d + 0.3, 0); if (k === this.models.length - 1) this.label(length(r.d, this.units), r.d, o.x + r.w + 0.3, o.z + r.d / 2, Math.PI / 2) })
   }
@@ -136,9 +137,15 @@ void main(){vec3 c=texture2D(tx,v).rgb;if(out_>.5){c=mix(c,1.-exp(-(c-.72)/.28)*
     g.fillText(text, m, y + 2); g.lineWidth = 3; g.beginPath(); for (const [a, b] of [[2, m - w], [m + w, c.width - 2]]) { g.moveTo(a, y); g.lineTo(b, y) } g.moveTo(2, y - 14); g.lineTo(2, y + 14); g.moveTo(c.width - 2, y - 14); g.lineTo(c.width - 2, y + 14); g.stroke()
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; const p = new THREE.Mesh(new THREE.PlaneGeometry(L, H), new THREE.MeshBasicMaterial({ map: t, transparent: true })); p.rotation.set(-Math.PI / 2, 0, rot); p.position.set(x, -0.047, z); this.print.add(p)
   }
+  /** the chosen piece gets a frame of solid bars, so it shows at any size and from any side */
   select(i: Item | null, bad = false) {
-    if (this.mark) { this.scene.remove(this.mark); this.mark.geometry.dispose(); this.mark = null }
-    if (i) { const p = this.models[0].pieces.find(q => q.body.item === i.id && q.body.furniture); if (p) { const g = new THREE.BoxGeometry(2 * p.body.half[0] + 0.05, 2 * p.body.half[1] + 0.05, 2 * p.body.half[2] + 0.05); this.mark = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: bad ? '#ff4a1c' : '#0c2a22' })); this.mark.position.copy(p.mesh.position); this.mark.quaternion.copy(p.mesh.quaternion); this.scene.add(this.mark) } }
+    if (this.mark) { this.scene.remove(this.mark); (this.mark.children[0] as THREE.Mesh).geometry.dispose(); this.mark = null }
+    const p = i && this.models[0].pieces.find(q => q.body.item === i.id && q.body.furniture)
+    if (p) {
+      const h = p.body.half.map(v => v + 0.02), T = 0.022, g = new THREE.BoxGeometry(1, 1, 1), m = new THREE.MeshBasicMaterial({ color: bad ? '#ff4a1c' : '#0c2a22' }), box = new THREE.Group()
+      for (let ax = 0; ax < 3; ax++) for (const a of [-1, 1]) for (const b of [-1, 1]) { const e = new THREE.Mesh(g, m), s = [T, T, T], c = [0, 0, 0], [u, v] = [0, 1, 2].filter(k => k !== ax); s[ax] = 2 * h[ax] + T; c[u] = a * h[u]; c[v] = b * h[v]; e.scale.fromArray(s); e.position.fromArray(c); box.add(e) }
+      box.position.copy(p.mesh.position); box.quaternion.copy(p.mesh.quaternion); this.scene.add(box); this.mark = box
+    }
     this.wake()
   }
   /** screen position of a point above a model, for HTML labels */
