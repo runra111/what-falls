@@ -140,9 +140,17 @@ const it = (id: string, kind: Kind, x: number, z: number, r: 0 | 1 | 2 | 3, o: P
   const s = KINDS[kind]
   return { id, kind, x, z, r, w: s.size[0], d: s.size[1], h: s.size[2], load: s.load, stow: 'even', top: s.top, anchored: false, ...o }
 }
-/** Example rooms. Dimensions are typical, not a measured flat. */
-export function exampleRoom(name: 'bedroom' | 'studio' | 'empty' = 'bedroom'): Room {
+export type RoomName = 'bedroom' | 'kids' | 'studio' | 'empty'
+/** Example rooms. Dimensions are typical, not a measured home. */
+export function exampleRoom(name: RoomName = 'bedroom'): Room {
   if (name === 'empty') return { w: 3.4, d: 4.6, h: 2.6, door: { side: 's', at: 0.7, w: 0.8, swing: 'in' }, window: { side: 'n', at: 1.7, w: 1.4 }, items: [] }
+  if (name === 'kids') return fitRoom({
+    w: 3.6, d: 3.9, h: 2.5, door: { side: 'e', at: 3.3, w: 0.8, swing: 'in' }, window: { side: 'n', at: 1.8, w: 1.5 },
+    items: [
+      it('bed1', 'bed', 0.5, 1.1, 0, { w: 0.9, d: 1.9, h: 0.45 }), it('bed2', 'bed', 3.1, 1.1, 0, { w: 0.9, d: 1.9, h: 0.45 }), it('chest1', 'chest', 1.8, 0.25, 0, { top: 'lamp', h: 0.8, w: 1.0 }),
+      it('bookcase1', 'bookcase', 0.2, 2.65, 3, { stow: 'high', w: 1.0 }), it('wardrobe1', 'wardrobe', 1.55, 3.6, 2, { w: 1.0, d: 0.5, h: 2.0 }), it('wallshelf1', 'wallshelf', 3.48, 1.1, 1, { w: 1.0 }),
+    ],
+  })
   if (name === 'studio') return fitRoom({
     w: 5.2, d: 4.4, h: 2.7, door: { side: 's', at: 0.75, w: 0.85, swing: 'in' }, window: { side: 'e', at: 1.6, w: 1.8 },
     items: [

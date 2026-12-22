@@ -38,7 +38,7 @@ export interface RunResult {
   swept: Uint8Array
   traj?: Trajectory
 }
-/** poses of every body at 60 frames a second: x y z qx qy qz qw */
+/** poses of every body, frame by frame: x y z qx qy qz qw */
 export interface Trajectory { fps: number; frames: number; bodies: number; data: Float32Array; broke: Record<string, number> }
 
 let ready: Promise<void> | null = null
@@ -60,7 +60,7 @@ const rotate = (q: RAPIER.Rotation, v: V3): V3 => {
   return { x: v.x + q.w * tx + q.y * tz - q.z * ty, y: v.y + q.w * ty + q.z * tx - q.x * tz, z: v.z + q.w * tz + q.x * ty - q.y * tx }
 }
 
-export function runShake(room: Room, lib: MotionLib, shake: Shake, opt: { record?: boolean } = {}): RunResult {
+export function runShake(room: Room, lib: MotionLib, shake: Shake, opt: { /** keep every n-th frame of 60 per second; 0 keeps none */ record?: number } = {}): RunResult {
   const bodies = buildBodies(room), world = new RAPIER.World({ x: 0, y: -G, z: 0 }), items = new Map(room.items.map(i => [i.id, i]))
   world.timestep = STEP; world.integrationParameters.numSolverIterations = 4
   const mt = shake.muThings, Rule = RAPIER.CoefficientCombineRule, f = shake.massF
@@ -82,10 +82,10 @@ export function runShake(room: Room, lib: MotionLib, shake: Shake, opt: { record
   })
 
   const rest = restIds(room), beds = bodies.filter(b => b.furniture && rest.has(b.item)), m = sampler(lib, shake)
-  const steps = Math.round((m.duration + 1.5) / STEP / EVERY) * EVERY, frames = steps / EVERY + 1, nb = bodies.length
+  const steps = Math.round((m.duration + 1.5) / STEP / EVERY) * EVERY, stride = opt.record || 1, frames = Math.floor(steps / EVERY / stride) + 1, nb = bodies.length
   const data = opt.record ? new Float32Array(frames * nb * 7) : null, tiltMax = new Float64Array(nb), hits = new Map<number, Hit>(), broke: Record<string, number> = {}
   const pose = (k: number): Pose => { const t = rbs[k].translation(), q = rbs[k].rotation(); return { x: t.x, y: t.y, z: t.z, qx: q.x, qy: q.y, qz: q.z, qw: q.w } }
-  const save = (fr: number, P: Pose[]) => { if (data) P.forEach((p, k) => data.set([p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw], (fr * nb + k) * 7)) }
+  const save = (fr: number, P: Pose[]) => { if (data && fr % stride === 0) P.forEach((p, k) => data.set([p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw], (fr / stride * nb + k) * 7)) }
   let P = bodies.map((_, k) => pose(k)); save(0, P)
   const { nx, nz } = gridOf(room), swept = new Uint8Array(nx * nz), lie = beds.map(b => ({ top: 2 * b.half[1], fp: footprint(startPose(b), b.half).poly }))
   const sweep = (p: Pose, half: readonly number[]) => {
@@ -151,7 +151,7 @@ export function runShake(room: Room, lib: MotionLib, shake: Shake, opt: { record
   const out = wayOut(room, obs, starts), pull: Record<string, number> = {}
   for (const b of brackets) pull[b.item] = b.peak
   world.free()
-  return { shake, tilt, toppled, fell, hits: [...hits.values()], blocked: !out.open, blockers: out.blockers, path: out.path, swept, pull, broke: Object.keys(broke), landed, traj: data ? { fps: 1 / (STEP * EVERY), frames, bodies: nb, data, broke } : undefined }
+  return { shake, tilt, toppled, fell, hits: [...hits.values()], blocked: !out.open, blockers: out.blockers, path: out.path, swept, pull, broke: Object.keys(broke), landed, traj: data ? { fps: 1 / (STEP * EVERY * stride), frames, bodies: nb, data, broke } : undefined }
 }
 /** the shake went badly: something heavy or fast reached the bed, or there was no way to the door */
 export const harmful = (r: Pick<RunResult, 'hits' | 'blocked'>) => r.hits.length > 0 || r.blocked
