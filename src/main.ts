@@ -87,7 +87,7 @@ async function replay(k: number) {
   start(runs, s, k)
 }
 function start(runs: RunResult[], s: Shake, k: number) {
-  const m = sampler(lib, s); let a = 0; for (let t = 0; t < m.duration; t += 0.05) { const v = m.acc(t); if (Math.hypot(v.x, v.z) > 0.04) { a = t; break } }
+  const m = sampler(lib, s); let a = 0; for (let t = 0; t < m.duration; t += 0.05) { const v = m.acc(t); if (Math.hypot(v.x, v.z) > Math.max(0.04, 0.12 * s.pga)) { a = t; break } }
   S.play = { runs, shake: s, t: Math.max(0, a - 0.7), end: (runs[0].traj!.frames - 1) / runs[0].traj!.fps, on: true, k }
   stage?.models.forEach((q, i) => { q.setHeat(null, 0); q.setTraces(runs[i] ?? null) }); last = performance.now(); drawBar(); layout(); redraw()
 }
@@ -160,7 +160,7 @@ function setView(v: typeof S.view) {
 const wide = () => innerWidth >= 960
 function insets() {
   const p = wide() ? panel.offsetWidth + 40 : 0, b = wide() ? bar.offsetHeight + 28 : 8, hero = S.started ? 0 : ($('#hero').offsetHeight || 0)
-  return { left: hero && wide() ? Math.min(230, innerWidth * 0.14) : 0, right: p, top: (wide() ? 74 : 8) + (hero ? hero - (wide() ? 66 : 0) : S.compare ? (wide() ? 40 : 84) : wide() ? 6 : S.started ? 44 : 10), bottom: b }
+  return { left: hero && wide() ? Math.min(230, innerWidth * 0.14) : S.view === 'all' ? (wide() ? 28 : 14) : 0, right: p + (S.view === 'all' && !wide() ? 14 : 0), top: (wide() ? 74 : 8) + (hero ? hero - (wide() ? 66 : 0) : S.compare ? (wide() ? 40 : 84) : wide() ? 6 : S.started ? 44 : 10), bottom: b }
 }
 function layout() {
   const three = !!stage && S.view === '3d'; $('#gl').hidden = !three; flat.hidden = three; stage?.setInset(insets()); if (!three) redraw()
@@ -191,7 +191,7 @@ function drawBar() {
     const set = (on: boolean, at = wallT) => { wallT = at; wallOn = on; wallLast = performance.now(); drawBar(); redraw() }
     low = h('div', { class: 'tape' }, h('button', { type: 'button', class: 'play', 'data-k': 'play', 'aria-label': wallOn ? 'Pause' : 'Play all shakes', onclick: () => set(!wallOn, !wallOn && wallT >= WALL ? 0 : wallT) }, h('i', { class: wallOn ? 'pause' : 'tri' })),
       h('div', { class: 'wave line' }, h('input', { id: 'seek', type: 'range', min: 0, max: WALL, step: 0.05, value: wallT, 'aria-label': 'Time in all shakes, seconds', 'data-k': 'seek', oninput: (x: Event) => { wallOn = false; wallT = Number((x.target as HTMLInputElement).value); redraw() }, onchange: () => drawBar() })), null,
-      h('p', null, `The same room under ${N} different shakes. A red frame marks one that ends badly. Choose any to watch it.`))
+      h('p', null, `A red frame marks a shake that ends badly. Choose any to watch it.`))
   } else if (p) {
     const r = lib.records.get(p.shake.record)!, e = lib.events[r.event]
     low = h('div', { class: 'tape' }, h('button', { type: 'button', class: 'play', 'data-k': 'play', 'aria-label': p.on ? 'Pause' : 'Play', onclick: () => { if (p.t >= p.end) p.t = 0; p.on = !p.on; last = performance.now(); if (p.on) stage?.models.forEach(m => m.setHeat(null, 0)); drawBar(); redraw() } }, p.on ? h('i', { class: 'pause' }) : h('i', { class: 'tri' })),

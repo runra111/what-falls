@@ -149,7 +149,7 @@ void main(){vec3 c=texture2D(tx,v).rgb;if(out_>.5){c=mix(c,1.-exp(-(c-.72)/.28)*
     this.wake()
   }
   /** screen position of a point above a model, for HTML labels */
-  project(k: number, x: number, y: number, z: number) { const o = this.offsetOf(k), v = new THREE.Vector3(o.x + x, o.y + y, o.z + z).project(this.cam); return { x: (v.x + 1) / 2 * this.size.w, y: (1 - v.y) / 2 * this.size.h } }
+  project(k: number, x: number, y: number, z: number) { const o = this.models[k]?.group.position ?? this.offsetOf(k), v = new THREE.Vector3(o.x + x, o.y + y, o.z + z).project(this.cam); return { x: (v.x + 1) / 2 * this.size.w, y: (1 - v.y) / 2 * this.size.h } }
   /** the room slides on the mat by the recorded ground displacement, at true scale */
   slide(d: { x: number; y: number; z: number } | null) { this.models.forEach((m, k) => { m.group.position.copy(this.offsetOf(k)); if (d) m.group.position.add(new THREE.Vector3(d.x, Math.max(-0.04, d.y), d.z)) }) }
 

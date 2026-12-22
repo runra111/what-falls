@@ -150,6 +150,6 @@ tbody th{font-weight:350;text-align:left;padding:8px 8px 8px 0;width:38%}tbody t
  #bar.ran .go{min-height:46px;font-size:18px;padding:0 20px}
  #bar .go{white-space:nowrap}
 }
-@media (min-width:960px) and (max-width:1400px){#panel{width:360px}#bar{right:404px}#top nav{margin-right:384px}#hero{right:400px}#hero p{max-width:28ch}.set{grid-template-columns:minmax(330px,1.3fr) minmax(190px,1fr) auto;gap:18px}#bar .go{padding:0 18px;font-size:18px}.levels label{padding:7px 8px 8px}}
+@media (min-width:960px) and (max-width:1400px){#panel{width:360px}#bar{right:404px}#top nav{margin-right:384px}#hero{right:400px}#hero p{max-width:30ch;text-wrap:balance}.set{grid-template-columns:minmax(330px,1.3fr) minmax(190px,1fr) auto;gap:18px}#bar .go{padding:0 18px;font-size:18px}.levels label{padding:7px 8px 8px}}
 @media (min-width:960px) and (max-width:1180px){.more .floor{font-size:0}.more .floor input{font-size:15px}.run{grid-template-columns:1fr}.set{grid-template-columns:1fr auto}.set>.more{grid-column:1/-1;grid-row:1;grid-template-columns:1fr auto}.more .floor{font-size:15px}.ran .set{grid-template-columns:auto 1fr}.ran .go{justify-self:end}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
