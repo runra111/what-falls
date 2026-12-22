@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What Falls: shake your room before an earthquake does</title>
+<meta name="description" content="Rebuild your room, shake it with recorded earthquakes 48 different ways, and see which fix helps most.">
+<meta name="theme-color" content="#1c6350">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<a class="skip" href="#panel">Skip to the room settings</a>
+<header id="top"><a id="logo" href="./">What Falls</a><nav><button id="units" type="button"></button><button id="share" type="button">Copy link</button><a href="./how.html">How it works</a></nav></header>
+<main>
+<section id="stage" aria-label="Model of the room">
+<canvas id="gl" aria-hidden="true"></canvas><canvas id="flat" aria-hidden="true" hidden></canvas>
+<div id="hero"><h1>What falls in your room?</h1><p>Set it up the way it is at home. Then shake it with recorded earthquakes, 48 different ways, and see which fix helps most.</p></div>
+<div id="tags"></div><p id="now" aria-live="polite"></p>
+</section>
+<section id="bar" aria-label="Shaking"></section>
+<aside id="panel" aria-label="Room, results and fixes"></aside>
+</main>
+<p id="toast" role="status"></p>
+<noscript><p style="padding:2rem">What Falls simulates your room in the browser and needs JavaScript.</p></noscript>
+</body>
+</html>

@@ -49,7 +49,7 @@ export class Stage {
     this.gl = new THREE.WebGLRenderer({ canvas: el, antialias: false, powerPreference: 'high-performance' })
     this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = THREE.PCFShadowMap; this.gl.autoClear = true
     this.scene.background = new THREE.Color(MAT)
-    this.key = this.light(1.75, 2048, 3); this.fills = [0, 1, 2].map(() => this.light(0.52, 1024, 6))
+    this.key = this.light(1.95, 2048, 3); this.fills = [0, 1, 2].map(() => this.light(0.56, 1024, 6))
     this.scene.add(new THREE.HemisphereLight('#ffffff', '#cfe0d6', 0.85), this.print)
     this.mat = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ roughness: 0.95 })); this.mat.rotation.x = -Math.PI / 2; this.mat.position.y = -0.05; this.mat.receiveShadow = true; this.scene.add(this.mat)
     const opt = { type: THREE.HalfFloatType, depthBuffer: true } as const
@@ -70,14 +70,14 @@ void main(){vec3 c=texture2D(tx,v).rgb;if(out_>.5){c=mix(c,1.-exp(-(c-.72)/.28)*
   private tick = () => {
     this.queued = false; this.onFrame?.()
     if (this.busy > 0) { this.busy--; this.n = 0 }
-    this.draw(); if (this.n < SAMPLES || this.busy > 0) { this.queued = true; requestAnimationFrame(this.tick) }
+    this.draw(); if (!this.queued && (this.n < SAMPLES || this.busy > 0)) { this.queued = true; requestAnimationFrame(this.tick) }
   }
   get settled() { return this.n >= SAMPLES }
   private draw() {
     const dir = this.cam.position.clone().sub(this.ctl.target).normalize(); for (const m of this.models) if (m.cut(dir)) this.n = 0
     const k = this.n, u = (b: number) => { let f = 1, r = 0, i = k + 1; while (i) { f /= b; r += f * (i % b); i = Math.floor(i / b) } return r }, still = k > 0
     const c = this.centre, R = this.reach, place = (l: THREE.DirectionalLight, az: number, alt: number) => { l.target.position.copy(c); l.position.set(c.x + Math.cos(az) * Math.cos(alt) * 20, 20 * Math.sin(alt), c.z + Math.sin(az) * Math.cos(alt) * 20); const s = l.shadow.camera; s.left = s.bottom = -R; s.right = s.top = R; s.near = 5; s.far = 36; s.updateProjectionMatrix(); l.target.updateMatrixWorld() }
-    place(this.key, -2.05 + (still ? (u(2) - 0.5) * 0.13 : 0), 0.9 + (still ? (u(3) - 0.5) * 0.11 : 0))
+    place(this.key, 0.95 + (still ? (u(2) - 0.5) * 0.13 : 0), 0.88 + (still ? (u(3) - 0.5) * 0.11 : 0))
     this.fills.forEach((l, i) => still ? place(l, 2 * Math.PI * ((u(5) + i / 3) % 1), Math.asin(Math.sqrt(0.1 + 0.9 * ((u(7) + i / 3) % 1)))) : place(l, [0.5, 2.6, 4.7][i], [0.9, 0.75, 1.1][i]))
     const { width: w, height: h } = this.rt, L = this.inset, dpr = w / this.size.w, ox = (L.right - L.left) / 2, oy = (L.bottom - L.top) / 2
     this.cam.setViewOffset(this.size.w, this.size.h, ox + (still ? (u(2) - 0.5) / dpr : 0), oy + (still ? (u(3) - 0.5) / dpr : 0), this.size.w, this.size.h)
