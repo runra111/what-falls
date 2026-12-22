@@ -4,6 +4,8 @@
 
 ![A bedroom after a simulated shake: the bookcase has tipped across the floor](submission/shots/1-after-the-shake.jpg)
 
+**Live page:** https://runra111.github.io/what-falls/ · **Video:** https://youtu.be/y2px6Kj89AU
+
 ## The problem
 
 In an earthquake, people are often hurt by their own furniture. The Tokyo Fire Department reports that [about 30 to 50% of people injured in recent earthquakes](https://www.tfd.metro.tokyo.lg.jp/content/000010466.pdf) were hurt by furniture that fell, tipped or moved. Official advice says to fix tall furniture to the wall, keep heavy things low and keep the bed clear. That is a long list for a real home, and it does not say what matters most in *your* room.
@@ -18,7 +20,7 @@ What Falls is for anyone who lives in a seismic area. Set up the room in about t
 4. Press **Find what helps most**. The ranking fills in while the simulations run (about 40 to 80 seconds).
 5. Press **Watch before and after** to see both rooms take the same shake.
 
-Works in metric or imperial, on a phone, with a keyboard, and offline after the first visit. The room stays on the device. **Copy link** puts the whole room in the link; nothing is uploaded.
+Works in metric or imperial, with a layout for phone screens, with a keyboard, and offline after the first visit. The room stays on the device. **Copy link** puts the whole room in the link; nothing is uploaded.
 
 ## Run and test
 

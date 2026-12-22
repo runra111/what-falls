@@ -4,7 +4,7 @@
 
 **Track:** the event text we have names no separate tracks; choose the general entry.
 
-**Links to add before submitting:** live site, public repository, video.
+**Links:** live page https://runra111.github.io/what-falls/, repository https://github.com/runra111/what-falls, video https://youtu.be/y2px6Kj89AU
 
 ## Inspiration
 
@@ -23,7 +23,7 @@ What Falls is for anyone who lives in a seismic area.
 
 In the example bedroom, 16 of 48 shakes end badly. After four changes, 1 does. On 48 new shakes that played no part in the choice, 14 become 2. In the studio the best first step is different: empty the shelf above the sofa.
 
-**How to try it:** open the live site and press "Shake this room". No account, no install. It works on a phone and offline after the first visit.
+**How to try it:** open the live site and press "Shake this room". No account, no install. The layout fits phone screens, and it works offline after the first visit. So far it was tested in Microsoft Edge on Windows only.
 
 It is an educational estimate, not an engineering assessment.
 
