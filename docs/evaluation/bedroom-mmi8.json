@@ -1,0 +1,96 @@
+{
+ "room": "bedroom",
+ "level": "mmi8",
+ "shakes": 48,
+ "endBadly": 16,
+ "range": [
+  0.217,
+  0.475
+ ],
+ "bedHit": 9,
+ "exitBlocked": 11,
+ "floorHit": 0.122,
+ "alone": [
+  {
+   "fix": "Bracket the bookcase to the wall",
+   "endBadly": 9,
+   "gain": 0.146,
+   "range": [
+    0.042,
+    0.271
+   ]
+  },
+  {
+   "fix": "Empty the wall shelf",
+   "endBadly": 12,
+   "gain": 0.083,
+   "range": [
+    0.021,
+    0.146
+   ]
+  },
+  {
+   "fix": "Put the heavy books at the bottom of the bookcase",
+   "endBadly": 13,
+   "gain": 0.063,
+   "range": [
+    0,
+    0.125
+   ]
+  },
+  {
+   "fix": "Clear the top of the bedside table",
+   "endBadly": 13,
+   "gain": 0.063,
+   "range": [
+    0.021,
+    0.125
+   ]
+  },
+  {
+   "fix": "Move the wall shelf",
+   "endBadly": 13,
+   "gain": 0.063,
+   "range": [
+    0,
+    0.167
+   ]
+  },
+  {
+   "fix": "Clear the top of the wardrobe",
+   "endBadly": 14,
+   "gain": 0.042,
+   "range": [
+    0,
+    0.104
+   ]
+  }
+ ],
+ "together": [
+  {
+   "fix": "Bracket the bookcase to the wall",
+   "endBadly": 9,
+   "floorHit": 0.046
+  },
+  {
+   "fix": "Empty the wall shelf",
+   "endBadly": 2,
+   "floorHit": 0.046
+  },
+  {
+   "fix": "Put the heavy books at the bottom of the bookcase",
+   "endBadly": 2,
+   "floorHit": 0.044
+  },
+  {
+   "fix": "Clear the top of the wardrobe",
+   "endBadly": 1,
+   "floorHit": 0.041
+  }
+ ],
+ "newShakes": [
+  14,
+  2
+ ],
+ "seconds": 304
+}

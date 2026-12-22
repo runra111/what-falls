@@ -95,3 +95,21 @@ export function overturning(lib: MotionLib, sizes: [number, number][], pgas: num
   }
   return rows
 }
+
+/** Boxes dropped in a heap: with nothing pushing them, their total energy may only go down. Returns the largest rise and how much is left moving, as shares of the energy at the start. */
+export function heapEnergy(n = 14, step = STEP, T = 8) {
+  const w = new RAPIER.World({ x: 0, y: -G, z: 0 }); w.timestep = step; w.integrationParameters.numSolverIterations = 4
+  w.createCollider(RAPIER.ColliderDesc.cuboid(6, 0.5, 6).setTranslation(0, -0.5, 0).setFriction(0.5).setRestitution(0.05))
+  const bs = Array.from({ length: n }, (_, k) => {
+    const [hx, hy, hz] = [0.1 + 0.05 * (k % 3), 0.1 + 0.04 * (k % 4), 0.12], rb = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0.13 * Math.sin(k * 2.4), 0.4 + 0.42 * k, 0.13 * Math.cos(k * 2.4)).setRotation({ x: 0, y: Math.sin(k), z: 0, w: Math.cos(k) }).setCanSleep(false))
+    w.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setDensity(250).setFriction(0.5).setRestitution(0.05), rb); return { rb, h: [hx, hy, hz], m: 8 * hx * hy * hz * 250 }
+  })
+  const energy = () => bs.reduce((s, { rb, h, m }) => {
+    const v = rb.linvel(), o = rb.angvel(), q = rb.rotation(), I = [h[1] ** 2 + h[2] ** 2, h[0] ** 2 + h[2] ** 2, h[0] ** 2 + h[1] ** 2].map(x => m * x / 3)
+    const ax = [[1 - 2 * (q.y ** 2 + q.z ** 2), 2 * (q.x * q.y + q.z * q.w), 2 * (q.x * q.z - q.y * q.w)], [2 * (q.x * q.y - q.z * q.w), 1 - 2 * (q.x ** 2 + q.z ** 2), 2 * (q.y * q.z + q.x * q.w)], [2 * (q.x * q.z + q.y * q.w), 2 * (q.y * q.z - q.x * q.w), 1 - 2 * (q.x ** 2 + q.y ** 2)]]
+    const k = 0.5 * m * (v.x ** 2 + v.y ** 2 + v.z ** 2) + ax.reduce((t, a, i) => t + 0.5 * I[i] * (a[0] * o.x + a[1] * o.y + a[2] * o.z) ** 2, 0); kin += k; return s + k + m * G * rb.translation().y
+  }, 0)
+  let kin = 0; const E0 = energy(); let low = E0, rise = 0
+  for (let i = 0; i < T / step; i++) { w.step(); kin = 0; const E = energy(); rise = Math.max(rise, E - low); low = Math.min(low, E) }
+  w.free(); return { rise: rise / E0, moving: kin / E0 }
+}

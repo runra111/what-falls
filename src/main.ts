@@ -1,6 +1,6 @@
 import '@fontsource-variable/geologica/wght.css'
 import './style.css'
-import { applyAll, applyFix, buildPlan, candidates, rankFixes, summarise, type Fix, type Plan, type Ranked, type Rate, type Summary } from './core/ensemble.ts'
+import { applyAll, applyFix, buildPlan, candidates, rankFixes, summarise, type Fix, type Plan, type Rate, type Search, type Summary } from './core/ensemble.ts'
 import { buildBodies } from './core/bodies.ts'
 import { floorFactor, INTENSITIES, levelOf, makeShakes, mmiToPga, readMotions, sampler, type MotionIndex, type MotionLib, type Shake } from './core/motion.ts'
 import { blocksDoor, canAnchor, clashes, exampleRoom, fitRoom, foot, KIND_LIST, KINDS, newItem, settle, type Item, type Room, type RoomName, type Side, type Stow, type Top } from './core/room.ts'
@@ -20,9 +20,9 @@ type Tab = 'room' | 'result' | 'fix'
 interface Play { runs: RunResult[]; shake: Shake; t: number; end: number; on: boolean; k: number }
 const S = {
   room: decodeRoom(location.hash.slice(3)) ?? decodeRoom(store.get('room') ?? '') ?? exampleRoom('bedroom'),
-  preset: '' as RoomName | '', units: (store.get('units') ?? (/^en-(US|LR)|^my/.test(navigator.language) ? 'imperial' : 'metric')) as Units,
+  preset: (location.hash.startsWith('#r=') || store.get('room') ? '' : 'bedroom') as RoomName | '', units: (store.get('units') ?? (/^en-(US|LR)|^my/.test(navigator.language) ? 'imperial' : 'metric')) as Units,
   level: 'mmi8', floor: 3, storeys: 5, sel: null as string | null, tab: 'room' as Tab, view: '3d' as '3d' | 'plan' | 'all',
-  runs: [] as (RunResult | null)[], sum: null as Summary | null, ranked: [] as Ranked[], idle: [] as Fix[], total: 0, plan: null as Plan | null, fixing: false,
+  runs: [] as (RunResult | null)[], sum: null as Summary | null, found: null as Search | null, fresh: null as [number, number] | null, plan: null as Plan | null, fixing: false,
   play: null as Play | null, speed: 1, compare: null as Room | null, undo: null as Room | null, started: false,
 }
 let lib: MotionLib, pool: Pool, stage: Stage | null = null, batch: Batch = { cancelled: false }, planDrag: string | null = null, viewBox = { x: 0, y: 0, s: 1 }
@@ -38,7 +38,7 @@ function setRoom(r: Room, keep = true) {
   S.room = r; S.preset = ''; dropResults(); store.set('room', encodeRoom(r)); if (!item()) S.sel = null
   showRoom(keep); drawPanel(); drawBar()
 }
-function dropResults() { batch.cancelled = true; batch = { cancelled: false }; S.runs = []; S.sum = null; S.ranked = []; S.idle = []; S.plan = null; S.fixing = false; S.play = null; S.compare = null; if (S.view === 'all') S.view = '3d' }
+function dropResults() { batch.cancelled = true; batch = { cancelled: false }; S.runs = []; S.sum = null; S.found = null; S.fresh = null; S.plan = null; S.fixing = false; S.play = null; S.compare = null; if (S.view === 'all') S.view = '3d'; $('#now').textContent = '' }
 function showRoom(keep = true) {
   stage?.show(S.compare ? [S.room, S.compare] : [S.room], S.units, keep); const i = item()
   if (stage) { stage.editable = S.tab === 'room'; if (i && S.tab === 'room') stage.select(i) }
@@ -76,7 +76,7 @@ async function shakeIt() {
       if (my.cancelled) return; S.runs[k] = r
       if (performance.now() > next || complete()) { next = performance.now() + 220; S.sum = summarise(room, done(), items); drawPanel(); redraw() }
     })
-    if (!my.cancelled) { S.sum = summarise(room, done(), items); heat(); drawPanel(); drawBar() }
+    if (!my.cancelled) { S.sum = summarise(room, done(), items); heat(); drawPanel(); drawBar(); $('#now').textContent = `${S.sum.harm.k} of ${N} shakes end badly.` }
   } catch (e) { quiet(e) }
 }
 const quiet = (e: unknown) => { if (!(e instanceof Cancelled)) { console.error(e); say('The simulation stopped. Try again.') } }
@@ -99,12 +99,15 @@ function heat() {
 async function findFixes() {
   if (!complete() || !S.sum) return
   const my = batch, room = S.room, base = done(), run = (r: Room, s: Shake[]) => pool.many(r, s, my), list = candidates(room, S.sum)
-  S.fixing = true; S.ranked = []; S.idle = []; S.plan = null; S.total = list.length; S.tab = 'fix'; drawPanel()
+  S.fixing = true; S.found = null; S.plan = null; S.tab = 'fix'; drawPanel()
   try {
-    const { ranked } = await rankFixes(room, base, list, run, (r, i) => { if (!my.cancelled) { S.ranked = r; S.idle = i; drawPanel() } })
+    const { ranked } = await rankFixes(room, base, list, run, f => { if (!my.cancelled) { S.found = f; drawPanel() } })
     if (my.cancelled) return
     const p = await buildPlan(room, base, ranked, run, v => { if (!my.cancelled) { S.plan = v; drawPanel() } })
     if (my.cancelled) return; S.plan = p; S.fixing = false; drawPanel()
+    if (!p.steps.length) return
+    const news = makeShakes(lib, levelOf(S.level), floorFactor(S.floor, S.storeys), N, N), [a, b] = await Promise.all([run(room, news), run(p.room, news)])
+    if (!my.cancelled) { S.fresh = [a.filter(harmful).length, b.filter(harmful).length]; drawPanel() }
   } catch (e) { S.fixing = false; quiet(e) }
 }
 async function compare(on: boolean) {
@@ -124,7 +127,7 @@ function tick() {
   }
   last = now
   if (p && stage && S.view === '3d') { stage.models.forEach((m, i) => { const tr = p.runs[i]?.traj; if (tr) m.pose(tr, p.t) }); stage.slide(calm ? null : sampler(lib, p.shake).disp(p.t)) }
-  if (p) { drawWave(); const r = $<HTMLInputElement>('#seek'); if (r && document.activeElement !== r) r.value = String(p.t) }
+  if (p && S.view !== 'all') { drawWave(); const r = $<HTMLInputElement>('#seek'); if (r && document.activeElement !== r) r.value = String(p.t) }
   place()
 }
 let flatQueued = false
@@ -136,7 +139,7 @@ function paint() {
   const g = flat.getContext('2d')!, p = S.play, I = insets(), fw = w - I.left - I.right, fh = H - I.top - I.bottom; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#1c6350'; g.fillRect(0, 0, w, H)
   g.strokeStyle = 'rgba(127,192,166,.22)'; g.lineWidth = 1; g.beginPath(); for (let x = 0; x < w; x += 36) { g.moveTo(x + 0.5, 0); g.lineTo(x + 0.5, H) } for (let y = 0; y < H; y += 36) { g.moveTo(0, y + 0.5); g.lineTo(w, y + 0.5) } g.stroke()
   g.save(); g.translate(I.left, I.top)
-  if (S.view === 'all') { drawWall(g, S.room, buildBodies(S.room), S.runs, fw, fh, wallT, p?.k ?? -1); if (wallOn && complete()) { const now = performance.now(); wallT += Math.min(0.1, (now - wallLast) / 1000) * S.speed; wallLast = now; if (wallT > 32) wallOn = false; flatQueued = true; requestAnimationFrame(paint) } }
+  if (S.view === 'all') { drawWall(g, S.room, buildBodies(S.room), S.runs, fw, fh, wallT, p?.k ?? -1); if (wallOn && complete()) { const now = performance.now(); wallT += Math.min(0.1, (now - wallLast) / 1000) * S.speed; wallLast = now; const s = $<HTMLInputElement>('#seek'); if (s && document.activeElement !== s) s.value = String(wallT); if (wallT > WALL) { wallOn = false; drawBar() } flatQueued = true; requestAnimationFrame(paint) } }
   else {
     const rooms = S.compare ? [S.room, S.compare] : [S.room], gap = 0.8, W = rooms.reduce((s, r) => s + r.w + gap, gap), D = S.room.d + 1.0, s = Math.min(fw / W, fh / D); let x = (fw - (W - 2 * gap) * s) / 2; const y = (fh - S.room.d * s) / 2
     viewBox = { x: I.left + x, y: I.top + y, s }
@@ -145,10 +148,11 @@ function paint() {
   }
   g.restore(); if (p?.on && !flatQueued) { flatQueued = true; requestAnimationFrame(paint) }
 }
-let wallT = 32, wallOn = false, wallLast = 0
+const WALL = 32
+let wallT = WALL, wallOn = false, wallLast = 0
 function setView(v: typeof S.view) {
   if (v === 'all' && S.compare) void compare(false)
-  S.view = v; if (v === 'all') { wallT = 0; wallOn = !calm; wallLast = performance.now(); if (calm) wallT = 32; if (S.play) S.play.on = false }
+  S.view = v; if (v === 'all') { wallT = 0; wallOn = !calm; wallLast = performance.now(); if (calm) wallT = WALL; if (S.play) S.play.on = false }
   layout(); drawBar(); redraw()
 }
 
@@ -156,7 +160,7 @@ function setView(v: typeof S.view) {
 const wide = () => innerWidth >= 960
 function insets() {
   const p = wide() ? panel.offsetWidth + 40 : 0, b = wide() ? bar.offsetHeight + 28 : 8, hero = S.started ? 0 : ($('#hero').offsetHeight || 0)
-  return { left: hero && wide() ? Math.min(230, innerWidth * 0.14) : 0, right: p, top: (wide() ? 74 : 8) + (hero ? hero - (wide() ? 66 : 0) : S.compare ? 40 : wide() ? 6 : 10), bottom: b }
+  return { left: hero && wide() ? Math.min(230, innerWidth * 0.14) : 0, right: p, top: (wide() ? 74 : 8) + (hero ? hero - (wide() ? 66 : 0) : S.compare ? (wide() ? 40 : 84) : wide() ? 6 : S.started ? 44 : 10), bottom: b }
 }
 function layout() {
   const three = !!stage && S.view === '3d'; $('#gl').hidden = !three; flat.hidden = three; stage?.setInset(insets()); if (!three) redraw()
@@ -183,14 +187,19 @@ function drawBar() {
   const top = h('div', { class: 'set' }, levels, h('div', { class: 'more' }, pick, h('div', { class: 'floor' }, 'Your floor ', num('floor', 'Your floor'), ' of ', num('storeys', 'Number of storeys'))), go)
   const views = S.runs.length ? h('div', { class: 'views', role: 'group', 'aria-label': 'What to show' }, ([['3d', 'Model'], ['plan', 'Plan'], ['all', `All ${N} shakes`]] as const).filter(v => v[0] !== '3d' || stage).map(([v, t]) => h('button', { type: 'button', 'aria-pressed': S.view === v ? 'true' : 'false', 'data-k': 'v' + v, onclick: () => setView(v) }, t))) : null
   let low: HTMLElement | null = null
-  if (p) {
+  if (S.view === 'all') {
+    const set = (on: boolean, at = wallT) => { wallT = at; wallOn = on; wallLast = performance.now(); drawBar(); redraw() }
+    low = h('div', { class: 'tape' }, h('button', { type: 'button', class: 'play', 'data-k': 'play', 'aria-label': wallOn ? 'Pause' : 'Play all shakes', onclick: () => set(!wallOn, !wallOn && wallT >= WALL ? 0 : wallT) }, h('i', { class: wallOn ? 'pause' : 'tri' })),
+      h('div', { class: 'wave line' }, h('input', { id: 'seek', type: 'range', min: 0, max: WALL, step: 0.05, value: wallT, 'aria-label': 'Time in all shakes, seconds', 'data-k': 'seek', oninput: (x: Event) => { wallOn = false; wallT = Number((x.target as HTMLInputElement).value); redraw() }, onchange: () => drawBar() })), null,
+      h('p', null, `The same room under ${N} different shakes. A red frame marks one that ends badly. Choose any to watch it.`))
+  } else if (p) {
     const r = lib.records.get(p.shake.record)!, e = lib.events[r.event]
     low = h('div', { class: 'tape' }, h('button', { type: 'button', class: 'play', 'data-k': 'play', 'aria-label': p.on ? 'Pause' : 'Play', onclick: () => { if (p.t >= p.end) p.t = 0; p.on = !p.on; last = performance.now(); if (p.on) stage?.models.forEach(m => m.setHeat(null, 0)); drawBar(); redraw() } }, p.on ? h('i', { class: 'pause' }) : h('i', { class: 'tri' })),
       h('div', { class: 'wave' }, h('canvas', { id: 'wave' }), h('input', { id: 'seek', type: 'range', min: 0, max: p.end, step: 0.02, value: p.t, 'aria-label': 'Time in the shake, seconds', 'data-k': 'seek', oninput: (x: Event) => { p.on = false; p.t = Number((x.target as HTMLInputElement).value); stage?.models.forEach(m => m.setHeat(null, 0)); redraw() }, onchange: () => drawBar() })),
       h('button', { type: 'button', class: 'slow', 'data-k': 'slow', 'aria-pressed': S.speed < 1 ? 'true' : 'false', onclick: () => { S.speed = S.speed < 1 ? 1 : 0.25; drawBar() } }, 'Slow motion'),
       h('p', null, `Shake ${p.k + 1} of ${N}. ${e.name} ${e.date.slice(0, 4)}, station ${r.station}${Math.abs(p.shake.scale - 1) > 0.02 ? `, scaled \u00d7${p.shake.scale.toFixed(2)}` : ''}, peak ${p.shake.pga.toFixed(2)} g on your floor.`))
   }
-  bar.replaceChildren(...[top, views || low ? h('div', { class: 'run' }, low, views) : null].filter(Boolean) as HTMLElement[]); drawWave(); requestAnimationFrame(() => stage?.setInset(insets()))
+  bar.className = S.runs.length ? 'ran' : ''; bar.replaceChildren(...[top, views || low ? h('div', { class: 'run' }, low, views) : null].filter(Boolean) as HTMLElement[]); drawWave(); requestAnimationFrame(() => stage?.setInset(insets()))
 }
 function drawWave() {
   const c = document.querySelector<HTMLCanvasElement>('#wave'), p = S.play; if (!c || !p) return
@@ -269,37 +278,41 @@ function resultTab() {
   const line = (t: string, r: Rate, x?: string) => h('li', null, h('b', null, `${r.k}`), h('span', null, t, x ? h('small', null, x) : null))
   return [
     h('p', { class: 'big' }, h('b', null, `${s.harm.k} of ${n}`), s.harm.k ? ' shakes end badly' : ' shakes end badly'),
-    h('p', { class: 'under' }, complete() ? `With other shakes of this strength, expect ${range(s.harm)}.` : `${n} of ${N} simulated.`), dots(),
+    h('p', { class: 'under' }, complete() ? `Badly means something heavy hits the ${w} or the way out is blocked. With other shakes of this strength, expect ${range(s.harm)}.` : `${n} of ${N} simulated.`), dots(),
     h('p', { class: 'key' }, h('i', { class: 'bad' }), 'ends badly', h('i', { class: 'some' }), 'things fall', h('i', { class: 'none' }), 'nothing falls'),
     h('ul', { class: 'facts' }, line(`times something hits the ${w}`, s.bed, s.bed.k ? `Typically with ${Math.round(s.bedJ)} J, like a 2 kg (4.4 lb) book dropped from ${bookDrop(s.bedJ, S.units)}.` : undefined), line('times there is no clear path to the door', s.exit), h('li', null, h('b', null, pc(s.floor)), h('span', null, 'of the open floor gets hit on average', h('small', null, 'Printed on the floor of the model: the bigger the red square, the more often.')))),
     rows.length ? [h('h2', null, 'What falls'), h('table', null, h('thead', null, h('tr', null, h('th', null, ''), h('th', null, 'Tips over'), h('th', null, 'Drops things'))), h('tbody', null, rows.map(i => h('tr', null, h('th', { scope: 'row' }, label(S.room, i)), ...[s.topple[i.id], s.spill[i.id]].map(r => h('td', null, r.k ? h('span', { class: 'meter' }, h('i', { style: `width:${100 * r.p}%` })) : null, r.k ? `${r.k}` : '\u2013'))))))] : complete() ? h('p', { class: 'hint' }, 'Nothing tips over or drops at this strength. Try a stronger one.') : null,
     Object.entries(s.pull).map(([id, p]) => h('p', { class: 'hint' }, `Brackets on ${the(S.room, id)}: 9 out of 10 shakes pull with less than ${force(p.high, S.units)} on each. ${p.broke ? `They tore out in ${p.broke} of ${n}; the model assumes about ${force(1000, S.units)} of strength.` : ''}`)),
-    complete() && rows.length ? h('button', { type: 'button', class: 'go wide', 'data-k': 'find', onclick: () => (S.ranked.length || S.fixing ? go('fix') : void findFixes()) }, 'Find what helps most') : null,
+    complete() && rows.length ? h('button', { type: 'button', class: 'go wide', 'data-k': 'find', onclick: () => (S.found || S.fixing ? go('fix') : void findFixes()) }, 'Find what helps most') : null,
     h('p', { class: 'fine' }, 'An educational estimate, not an engineering assessment. It says nothing about whether the building stands. ', h('a', { href: './how.html#limits' }, 'What the model leaves out')),
   ]
 }
 function fixTab() {
   const s = S.sum
   if (!complete() || !s) return h('p', { class: 'hint' }, S.runs.length ? 'Waiting for all 48 shakes to finish.' : 'Shake the room first. Then the model tries each fix against the same 48 shakes and ranks them.')
-  if (!S.ranked.length && !S.idle.length && !S.fixing) return [h('p', { class: 'hint' }, s.harm.k || Object.values(s.topple).some(t => t.k) ? 'The model can try every simple fix against the same 48 shakes and rank them.' : 'Nothing goes wrong at this strength, so there is nothing to rank. Try a stronger shake.'), s.harm.k || Object.values(s.topple).some(t => t.k) ? h('button', { type: 'button', class: 'go wide', 'data-k': 'find', onclick: () => void findFixes() }, 'Find what helps most') : null]
-  const tried = S.ranked.length + S.idle.length, P = S.plan, tot = s.n, bar1 = (r: Rate) => h('span', { class: 'meter', 'aria-hidden': 'true' }, h('i', { style: `width:${100 * r.p}%` }))
+  const F = S.found, ranked = F?.ranked ?? []
+  if (!F && !S.fixing) return [h('p', { class: 'hint' }, s.harm.k || Object.values(s.topple).some(t => t.k) ? 'The model can try every simple fix against the same 48 shakes and rank them.' : 'Nothing goes wrong at this strength, so there is nothing to rank. Try a stronger shake.'), s.harm.k || Object.values(s.topple).some(t => t.k) ? h('button', { type: 'button', class: 'go wide', 'data-k': 'find', onclick: () => void findFixes() }, 'Find what helps most') : null]
+  const P = S.plan, tot = s.n, bar1 = (r: Rate) => h('span', { class: 'meter', 'aria-hidden': 'true' }, h('i', { style: `width:${100 * r.p}%` }))
+  const names = (l: Fix[]) => l.map(f => fixTitle(S.room, f.kind, f.item)).map((n, i) => i ? n[0].toLowerCase() + n.slice(1) : n).join('; ') + '.'
   const use = (r: Room, m: string) => { S.undo = S.room; S.tab = 'room'; setRoom(r, false); say(m) }
   return [
     P?.steps.length ? h('section', { class: 'plan' }, h('p', { class: 'big' }, h('b', null, `${s.harm.k} \u2192 ${P.steps[P.steps.length - 1].harm.k}`), ` of ${tot} shakes end badly`), h('p', { class: 'under' }, `after ${P.steps.length === 1 ? 'one change' : P.steps.length + ' changes'}, tested together. Floor that gets hit: ${pc(s.floor)} \u2192 ${pc(P.steps[P.steps.length - 1].floor)}.`),
       h('ol', { class: 'stairs' }, P.steps.map(q => h('li', null, h('span', null, fixTitle(S.room, q.fix.kind, q.fix.item)), h('em', null, `${q.harm.k}`), bar1(q.harm)))),
+      S.fixing ? null : h('p', { class: 'fresh' }, S.fresh ? ['On ', h('b', null, `${N} new shakes`), ` that played no part in the choice: ${S.fresh[0]} \u2192 ${S.fresh[1]}.`] : `Checking the result on ${N} new shakes\u2026`),
       S.fixing ? null : h('div', { class: 'two' }, h('button', { type: 'button', class: 'go', 'data-k': 'cmp', onclick: () => void compare(!S.compare) }, S.compare ? 'Back to one room' : 'Watch before and after'), h('button', { type: 'button', class: 'alt', 'data-k': 'use', onclick: () => use(P.room, 'The room now has these changes. Shake it again to check.') }, 'Use this layout'))) : null,
-    S.fixing ? h('div', { class: 'wait' }, h('p', null, tried < S.total ? `Trying fix ${tried + 1} of ${S.total} against the same shakes.` : 'Testing the best fixes together.'), h('progress', { max: S.total + 2, value: tried, 'aria-label': 'Fixes tried' })) : !P?.steps.length ? h('p', { class: 'hint' }, 'None of the simple fixes helped in the model. Try moving the tall furniture yourself.') : null,
-    S.ranked.length ? [h('h2', null, 'Each fix on its own'), h('ol', { class: 'fixes' }, S.ranked.map(f => h('li', null, h('div', null, h('b', null, fixTitle(S.room, f.fix.kind, f.fix.item)), h('em', null, `${s.harm.k} \u2192 ${f.harm.k}`)),
+    S.fixing ? h('div', { class: 'wait' }, h('p', null, !F || F.stage === 'screen' ? `Trying ${F ? F.of : 'every'} simple fixes on the 12 worst shakes.` : F.done < F.of ? `Testing the best ${F.of} on all 48 shakes.` : 'Testing the best fixes together.'), h('progress', { max: 1, value: !F ? 0 : F.stage === 'screen' ? 0.4 * F.done / F.of : F.done < F.of ? 0.4 + 0.4 * F.done / F.of : 0.85, 'aria-label': 'Progress' })) : !P?.steps.length ? h('p', { class: 'hint' }, 'None of the simple fixes helped in the model. Try moving the tall furniture yourself.') : null,
+    ranked.length ? [h('h2', null, 'Each fix on its own'), h('ol', { class: 'fixes' }, ranked.map(f => h('li', null, h('div', null, h('b', null, fixTitle(S.room, f.fix.kind, f.fix.item)), h('em', null, `${s.harm.k} \u2192 ${f.harm.k}`)),
       h('p', null, f.gain > 0 ? `Prevents ${Math.round(f.gain * tot)} of the ${s.harm.k} bad shakes (95% range ${Math.round(Math.max(0, f.lo) * tot)} to ${Math.round(f.hi * tot)}).` : `Does not change the bad shakes, but ${pc(f.floorGain).replace('0%', 'under 1%')} less of the floor gets hit.`),
       h('p', { class: 'act' }, h('button', { type: 'button', class: 'plain', 'data-k': 'u' + f.fix.id, onclick: () => use(applyFix(S.room, f.fix), 'Done. Shake the room again to see the difference.') }, 'Apply this one'), h('a', { href: GUIDE[f.fix.kind].url, target: '_blank', rel: 'noopener' }, `Advice: ${GUIDE[f.fix.kind].who}`)))))] : null,
-    S.idle.length ? h('p', { class: 'hint' }, h('b', null, 'Made no difference here: '), S.idle.map(f => fixTitle(S.room, f.kind, f.item).toLowerCase().replace('tv', 'TV')).join('; ') + '.') : null,
+    F?.minor.length ? h('p', { class: 'hint' }, h('b', null, 'Helped less on the 12 worst shakes: '), names(F.minor)) : null,
+    F?.idle.length ? h('p', { class: 'hint' }, h('b', null, 'Made no difference here: '), names(F.idle)) : null,
     h('p', { class: 'fine' }, 'A fix ranks higher when fewer shakes end badly, then when less floor gets hit. ', h('a', { href: './how.html#fixes' }, 'How the ranking works')),
   ]
 }
 
 /* ---------- start ---------- */
 function header() {
-  const u = $('#units'); u.textContent = S.units === 'metric' ? 'Metric' : 'Feet and inches'; u.setAttribute('aria-label', `Units: ${u.textContent}. Change`)
+  const u = $('#units'); u.textContent = S.units === 'metric' ? 'Metric' : 'Imperial'; u.setAttribute('aria-label', `Units: ${u.textContent}. Change`)
 }
 async function main() {
   header()
@@ -329,7 +342,7 @@ async function main() {
   addEventListener('resize', () => { layout(); drawWave() })
   drawPanel(); drawBar(); showRoom(false); requestAnimationFrame(() => { layout(); stage?.frame() }); document.body.dataset.ready = '1'
   if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => undefined)
-  if (import.meta.env.DEV || q.has('test')) Object.assign(window, { app: { S, stage: () => stage, replay, compare, applyAll } })
+  if (import.meta.env.DEV || q.has('test')) Object.assign(window, { app: { S, stage: () => stage, replay, compare, applyAll, box: () => viewBox } })
 }
 let grab = { dx: 0, dz: 0 }
 void main()

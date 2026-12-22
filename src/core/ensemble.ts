@@ -109,40 +109,47 @@ export function candidates(room: Room, S: Summary): Fix[] {
   return out.slice(0, 10)
 }
 
-export interface Ranked { fix: Fix; harm: Rate; /** drop in the share of bad shakes, with a paired 95 % interval */ gain: number; lo: number; hi: number; /** drop in the share of open floor that gets hit */ floorGain: number; floor: number }
+export interface Ranked { fix: Fix; harm: Rate; /** drop in the share of bad shakes, with a paired 95 % interval */ gain: number; lo: number; hi: number; /** drop in the share of open floor that gets hit */ floorGain: number; floor: number; next: Room; runs: RunResult[] }
+/** what the search has found so far: full tests, fixes that did nothing on the screening shakes, and fixes that helped less there and got no full test */
+export interface Search { ranked: Ranked[]; idle: Fix[]; minor: Fix[]; stage: 'screen' | 'full'; done: number; of: number }
 export interface Plan { steps: { fix: Fix; harm: Rate; floor: number }[]; room: Room; runs: RunResult[] }
 
+export const SCREEN = 12, FULL = 6
 /**
- * Every candidate faces the same shakes as the original room, so the difference is due to the fix.
- * A fix that changes nothing in the first half of the shakes is set aside without running the rest.
+ * Test fixes against the same shakes. Every fix first meets the 12 worst shakes of the room as it is;
+ * the six that do best there are then tested on all of them. Choosing hard shakes only decides who goes on:
+ * every number shown comes from the full, unselected set.
  */
-export async function rankFixes(room: Room, base: RunResult[], fixes: Fix[], run: RunMany, onRank: (r: Ranked[], idle: Fix[], done: number) => void): Promise<{ ranked: Ranked[]; idle: Fix[] }> {
-  const ranked: Ranked[] = [], idle: Fix[] = [], free0 = openFloor(room), hit0 = base.map(r => floorHit(r, free0)), half = Math.ceil(base.length / 2)
+export async function rankFixes(room: Room, base: RunResult[], fixes: Fix[], run: RunMany, onRank: (s: Search) => void): Promise<Search> {
+  const free0 = openFloor(room), hit0 = base.map(r => floorHit(r, free0)), all = base.map((_, k) => k), S: Search = { ranked: [], idle: [], minor: [], stage: 'screen', done: 0, of: fixes.length }
+  const worst = [...all].sort((a, b) => Number(bad(base[b])) - Number(bad(base[a])) || hit0[b] - hit0[a] || a - b).slice(0, SCREEN)
+  const gains = (ks: number[], rs: RunResult[], free: boolean[] | Uint8Array) => [mean(rs.map((r, i) => Number(bad(base[ks[i]])) - Number(bad(r)))), mean(rs.map((r, i) => hit0[ks[i]] - floorHit(r, free as never)))]
+  const tell = () => onRank({ ...S, ranked: [...S.ranked], idle: [...S.idle], minor: [...S.minor] }), pass: { fix: Fix; next: Room; rs: RunResult[]; g: number; f: number }[] = []
   for (const fix of fixes) {
-    const next = applyFix(room, fix), free = openFloor(next), gains = (rs: RunResult[]) => [mean(rs.map((r, k) => Number(bad(base[k])) - Number(bad(r)))), mean(rs.map((r, k) => hit0[k] - floorHit(r, free)))]
-    let rs = await run(next, base.slice(0, half).map(r => r.shake)); const [g, f] = gains(rs)
-    if (g <= 0 && f <= 0.003) idle.push(fix)
-    else {
-      rs = rs.concat(await run(next, base.slice(half).map(r => r.shake)))
-      const d = base.map((b, k) => Number(bad(b)) - Number(bad(rs[k]))), [lo, hi] = pairedInterval(d, base.map(r => r.shake.record)), [gain, floorGain] = gains(rs)
-      if (gain > 0 || (gain === 0 && floorGain > 0.003)) ranked.push({ fix, harm: rate(rs.filter(bad).length, rs.length), gain, lo, hi, floor: mean(rs.map(r => floorHit(r, free))), floorGain }); else idle.push(fix)
-    }
-    ranked.sort((a, b) => b.gain - a.gain || b.floorGain - a.floorGain); onRank([...ranked], [...idle], ranked.length + idle.length)
+    const next = applyFix(room, fix), rs = await run(next, worst.map(k => base[k].shake)), [g, f] = gains(worst, rs, openFloor(next))
+    if (g < 0 || (g === 0 && f <= 0.003)) S.idle.push(fix); else pass.push({ fix, next, rs, g, f }); S.done++; tell()
   }
-  return { ranked, idle }
+  pass.sort((a, b) => b.g - a.g || b.f - a.f); S.minor = pass.slice(FULL).map(p => p.fix); S.stage = 'full'; S.done = 0; S.of = Math.min(FULL, pass.length); tell()
+  for (const { fix, next, rs: known } of pass.slice(0, FULL)) {
+    const free = openFloor(next), left = all.filter(k => !worst.includes(k)), more = await run(next, left.map(k => base[k].shake)), rs = all.map(k => (worst.includes(k) ? known[worst.indexOf(k)] : more[left.indexOf(k)]))
+    const [lo, hi] = pairedInterval(base.map((b, k) => Number(bad(b)) - Number(bad(rs[k]))), base.map(r => r.shake.record)), [gain, floorGain] = gains(all, rs, free)
+    if (gain > 0 || (gain === 0 && floorGain > 0.003)) S.ranked.push({ fix, harm: rate(rs.filter(bad).length, rs.length), gain, lo, hi, floor: mean(rs.map(r => floorHit(r, free))), floorGain, next, runs: rs }); else S.idle.push(fix)
+    S.ranked.sort((a, b) => b.gain - a.gain || b.floorGain - a.floorGain); S.done++; tell()
+  }
+  return S
 }
 /** Add fixes one at a time in ranked order, keep a fix only if it helps on top of the earlier ones. */
 export async function buildPlan(room: Room, base: RunResult[], ranked: Ranked[], run: RunMany, onStep: (p: Plan) => void, max = 4): Promise<Plan> {
   const shakes = base.map(r => r.shake); let plan: Plan = { steps: [], room, runs: base }
   const floorOf = (r: Room, rs: RunResult[]) => { const f = openFloor(r); return mean(rs.map(x => floorHit(x, f))) }
   const score = (r: Room, rs: RunResult[]) => rs.filter(bad).length + floorOf(r, rs)
-  for (const { fix, gain, floorGain } of ranked.slice(0, 7)) {
+  for (const { fix, gain, floorGain } of ranked) {
     if (plan.steps.length >= max || (gain <= 0 && floorGain <= 0.002)) break
     const same = plan.steps.find(s => s.fix.item === fix.item)
     if (same && ['move', 'moveBed', 'empty'].includes(same.fix.kind)) continue
     const next = applyAll(room, [...plan.steps.map(s => s.fix), fix])
     if (next.items.some(i => clashes(next, i).length > clashes(room, room.items.find(j => j.id === i.id)!).length)) continue
-    const rs = await run(next, shakes)
+    const rs = plan.steps.length ? await run(next, shakes) : ranked[0].runs
     if (score(next, rs) < score(plan.room, plan.runs) - 0.002) { plan = { steps: [...plan.steps, { fix, harm: rate(rs.filter(bad).length, rs.length), floor: floorOf(next, rs) }], room: next, runs: rs }; onStep(plan) }
   }
   return plan

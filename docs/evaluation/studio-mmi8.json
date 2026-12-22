@@ -1,0 +1,77 @@
+{
+ "room": "studio",
+ "level": "mmi8",
+ "shakes": 48,
+ "endBadly": 12,
+ "range": [
+  0.149,
+  0.388
+ ],
+ "bedHit": 9,
+ "exitBlocked": 4,
+ "floorHit": 0.093,
+ "alone": [
+  {
+   "fix": "Empty the wall shelf",
+   "endBadly": 5,
+   "gain": 0.146,
+   "range": [
+    0.021,
+    0.313
+   ]
+  },
+  {
+   "fix": "Move the wall shelf",
+   "endBadly": 5,
+   "gain": 0.146,
+   "range": [
+    0.021,
+    0.313
+   ]
+  },
+  {
+   "fix": "Bracket the fridge to the wall",
+   "endBadly": 9,
+   "gain": 0.063,
+   "range": [
+    0,
+    0.125
+   ]
+  },
+  {
+   "fix": "Keep heavy things low in the fridge",
+   "endBadly": 11,
+   "gain": 0.021,
+   "range": [
+    0,
+    0.063
+   ]
+  },
+  {
+   "fix": "Bracket the bookcase to the wall",
+   "endBadly": 12,
+   "gain": 0,
+   "range": [
+    0,
+    0
+   ]
+  }
+ ],
+ "together": [
+  {
+   "fix": "Empty the wall shelf",
+   "endBadly": 5,
+   "floorHit": 0.091
+  },
+  {
+   "fix": "Bracket the fridge to the wall",
+   "endBadly": 1,
+   "floorHit": 0.077
+  }
+ ],
+ "newShakes": [
+  11,
+  1
+ ],
+ "seconds": 269
+}

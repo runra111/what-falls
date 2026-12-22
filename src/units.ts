@@ -13,4 +13,4 @@ export function length(m: number, u: Units) {
 export const force = (n: number, u: Units) => (u === 'metric' ? `${Math.round(n / 10) * 10} N` : `${Math.round(n / 4.448 / 5) * 5} lbf`)
 export const energy = (j: number, u: Units) => (u === 'metric' ? `${Math.round(j)} J` : `${Math.round(j / 1.3558)} ft\u00b7lbf`)
 /** the same energy as a 2 kg (4.4 lb) book falling this far */
-export const bookDrop = (j: number, u: Units) => length(j / (2 * 9.80665), u)
+export const bookDrop = (j: number, u: Units) => { const m = j / (2 * 9.80665); return u === 'metric' ? `${m.toFixed(1)} m` : `${Math.round(m / 0.3048)} ft` }

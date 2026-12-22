@@ -124,7 +124,7 @@ void main(){vec3 c=texture2D(tx,v).rgb;if(out_>.5){c=mix(c,1.-exp(-(c-.72)/.28)*
   private printMat() {
     const met = this.units === 'metric', tile = met ? 1 : 0.3048, sub = met ? 10 : 12, S = 640, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d')!
     g.fillStyle = MAT; g.fillRect(0, 0, S, S); g.strokeStyle = LINE
-    for (let k = 0; k <= sub; k++) { const p = k * S / sub; g.globalAlpha = k % sub === 0 ? 0.95 : k % (sub / 2) === 0 ? 0.4 : 0.17; g.lineWidth = k % sub === 0 ? (met ? 7 : 12) : met ? 3 : 7; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.moveTo(0, p); g.lineTo(S, p); g.stroke() }
+    for (let k = 0; k <= sub; k++) { const p = k * S / sub; g.globalAlpha = k % sub === 0 ? 0.62 : k % (sub / 2) === 0 ? 0.24 : 0.1; g.lineWidth = k % sub === 0 ? (met ? 7 : 12) : met ? 3 : 7; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.moveTo(0, p); g.lineTo(S, p); g.stroke() }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(80 / tile, 80 / tile); t.offset.set(-40 / tile % 1, -40 / tile % 1); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16
     const m = this.mat.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.map = t; m.needsUpdate = true
     for (const o of [...this.print.children]) { this.print.remove(o); const q = o as THREE.Mesh; q.geometry.dispose(); (q.material as THREE.MeshBasicMaterial).map?.dispose() }

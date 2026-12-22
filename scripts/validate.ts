@@ -1,6 +1,6 @@
 /** Runs every physics check and writes docs/validation.json, which the README and the Checks page quote. */
 import { writeFileSync } from 'node:fs'
-import { freeRocking, housner, overturning, shakenBlock, sliding, tippingThreshold } from '../src/core/checks.ts'
+import { heapEnergy, freeRocking, housner, overturning, shakenBlock, sliding, tippingThreshold } from "../src/core/checks.ts"
 import { sampler } from '../src/core/motion.ts'
 import { initPhysics } from '../src/core/simulate.ts'
 import { loadLib } from './node-lib.ts'
@@ -17,7 +17,8 @@ for (const step of [1 / 120, 1 / 240]) {
     const pk = (t: number[]) => r(Math.max(...t.map(Math.abs)) * 57.3, 2)
     return { record: q.id, pushedFrame: pk(A.trace), movingFloor: pk(B.trace), housner: r(H.peak * 57.3, 2) }
   })
-  out[k] = { thr, rock, sl, frames }
+  const heap = heapEnergy(14, step)
+  out[k] = { thr, rock, sl, frames, heap: { risePercent: r(heap.rise * 100, 3), stillMovingPercent: r(heap.moving * 100, 4) } }
 }
 const t0 = Date.now(), sizes: [number, number][] = [[0.28, 1.8], [0.4, 1.8], [0.58, 2.2]]
 for (const step of [1 / 120, 1 / 240]) out['overturning' + Math.round(1 / step)] = overturning(lib, sizes, [0.2, 0.3, 0.4, 0.6, 0.8, 1.0], step)

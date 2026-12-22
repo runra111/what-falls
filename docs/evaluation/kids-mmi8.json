@@ -1,0 +1,86 @@
+{
+ "room": "kids",
+ "level": "mmi8",
+ "shakes": 48,
+ "endBadly": 9,
+ "range": [
+  0.102,
+  0.319
+ ],
+ "bedHit": 8,
+ "exitBlocked": 1,
+ "floorHit": 0.142,
+ "alone": [
+  {
+   "fix": "Move the wall shelf",
+   "endBadly": 3,
+   "gain": 0.125,
+   "range": [
+    0.021,
+    0.25
+   ]
+  },
+  {
+   "fix": "Empty the wall shelf",
+   "endBadly": 4,
+   "gain": 0.104,
+   "range": [
+    0.021,
+    0.208
+   ]
+  },
+  {
+   "fix": "Bracket the wardrobe to the wall",
+   "endBadly": 7,
+   "gain": 0.042,
+   "range": [
+    0,
+    0.104
+   ]
+  },
+  {
+   "fix": "Keep heavy things low in the wardrobe",
+   "endBadly": 7,
+   "gain": 0.042,
+   "range": [
+    0,
+    0.104
+   ]
+  },
+  {
+   "fix": "Clear the top of the wardrobe",
+   "endBadly": 7,
+   "gain": 0.042,
+   "range": [
+    0,
+    0.104
+   ]
+  },
+  {
+   "fix": "Bracket the bookcase to the wall",
+   "endBadly": 8,
+   "gain": 0.021,
+   "range": [
+    -0.042,
+    0.083
+   ]
+  }
+ ],
+ "together": [
+  {
+   "fix": "Move the wall shelf",
+   "endBadly": 3,
+   "floorHit": 0.142
+  },
+  {
+   "fix": "Bracket the wardrobe to the wall",
+   "endBadly": 0,
+   "floorHit": 0.119
+  }
+ ],
+ "newShakes": [
+  9,
+  0
+ ],
+ "seconds": 330
+}

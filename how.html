@@ -1,1 +1,65 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>How it works</title></head><body></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How What Falls works</title>
+<meta name="description" content="The recordings, the physics, the checks against theory, and what the model leaves out.">
+<meta name="theme-color" content="#1c6350">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<script type="module" src="/src/how.ts"></script>
+</head>
+<body class="doc">
+<header id="top"><a id="logo" href="./">What Falls</a><nav><a href="./">Back to the room</a></nav></header>
+<div class="lead"><h1>One shake is luck. <span class="nb">Forty-eight</span> show a pattern.</h1><p>A bookcase may stand through one earthquake and fall in the next one of the same strength. So the model shakes your room 48 times, counts what goes wrong, and repeats the whole count for every fix.</p></div>
+<main>
+<section><h2>What happens when you press the button</h2><div class="txt">
+<h3>1. A real recording is chosen</h3><p>Twelve strong-motion recordings from six earthquakes are built in. Each shake uses one of them, turned to a random direction and scaled to the strength you chose.</p>
+<h3>2. Your room is rebuilt as solid bodies</h3><p>Furniture, boxes, books and lamps become rigid boxes with a mass, a centre of gravity and friction. The load you set decides how heavy a piece is and how high its weight sits. That is what makes it tip or stand.</p>
+<h3>3. The room shakes, 120 steps a second</h3><p>The Rapier physics engine works out every contact. The recorded motion, in all three directions, acts on everything in the room.</p>
+<h3>4. The things we cannot know are varied</h3><p>Nobody knows the exact friction of your floor or the weight of your books. Each shake draws new values: floor friction 0.2 to 0.65, friction between things 0.25 to 0.6, masses up to 20% lighter or heavier, brackets up to 30% weaker or stronger.</p>
+<h3>5. The results are counted</h3><p>A shake <b>ends badly</b> in one of two cases. Either something strikes the space above the bed with at least 20 joules, or no path 45 cm (18 in) wide is left from the bed to the door. A piece counts as tipped at 30 degrees, and a thing as dropped when it falls 30 cm. The range beside each count is a 95% Wilson interval: it covers the luck of drawing 48 shakes, not errors in the model.</p>
+<p>The 20 joule line is borrowed from explosives safety, where fragments above it are treated as hazardous (NATO AOP-39). It is a yardstick for a hard blow, not a prediction of injury.</p>
+</div></section>
+<section><h2>How strong the shaking is</h2><div class="txt">
+<p>The numerals VI to IX are the Modified Mercalli scale, which describes how shaking feels and what it damages. Each is turned into a peak ground acceleration with the relation by Worden and others (2012), and shakes are spread half a step to either side.</p>
+<p>Upper floors move more. The model multiplies the motion by 1 + 2z/h, where z is the height of your floor and h the height of the building, as in the US design standard ASCE 7-16. It is a simple rule: a real building also changes the rhythm of the shaking, and this model does not.</p>
+<p>Choose a named earthquake and its recordings are used at their real strength. Peaks are the geometric mean of the two horizontal directions.</p>
+<div class="scroll"><table><thead><tr><th>Earthquake</th><th>Year</th><th>Size</th><th>Stations and peak</th><th>Recorded by</th></tr></thead><tbody id="records"></tbody></table></div>
+</div></section>
+<section id="fixes"><h2>How fixes are ranked</h2><div class="txt">
+<p>The model lists the simple changes that fit your room: bracket a piece to the wall, keep heavy things low, clear its top, move it, move the bed. It then changes the room and shakes it again. Every fix meets exactly the same shakes as your room did, so a difference comes from the fix and not from luck.</p>
+<p>All fixes first face the 12 worst shakes. The best six go on to all 48, and only those full results are shown as numbers. The range for each fix comes from resampling the recordings 1,000 times.</p>
+<p>Then the fixes are combined. The model adds them one by one, keeps a fix only if it still helps on top of the earlier ones, and stops at four.</p>
+<p>A plan picked on 48 shakes may suit those 48 a little too well. So your room and the improved one then meet 48 new shakes that played no part in the choice, and the page shows that count too.</p>
+</div></section>
+<section id="checks"><h2>Is the physics right?</h2><div class="txt">
+<p>Some cases can be worked out without the engine: when a tall block starts to tip, how far a box slides, how a rocking block loses energy. In 1963 George Housner published the equation for a block rocking in an earthquake. The page can compare the engine with all of these, here in your browser.</p>
+<button id="run" type="button" class="go" disabled>Run the checks</button><p id="state" role="status">Takes about 15 seconds.</p>
+<div class="scroll"><table><thead><tr><th>Check</th><th>Engine</th><th>Theory</th></tr></thead><tbody id="rows"><tr><td colspan="3">Press the button to fill this table.</td></tr></tbody></table></div>
+<h3>A tilted wardrobe, let go</h3><p class="cap">Line: tilt in the engine. Dashes: how high each swing should reach by Housner's equation.</p><div id="rock"></div>
+<h3>Blocks that fall when shaken</h3><p class="cap"><span class="dot"></span> engine &nbsp; <span class="dot o"></span> Housner's equation. For each peak acceleration, 72 cases: three sizes, 12 recordings, two directions.</p><div id="over"></div>
+<p>The engine loses energy a little faster than the equation, so it lets slightly fewer tall things fall: 39% against 43% in our reference run. For single cases the two can disagree, because rocking is very sensitive. That is why the tool counts many shakes and never promises what one shake will do.</p>
+</div></section>
+<section id="limits"><h2>What the model leaves out</h2><div class="txt">
+<p><b>This is an educational estimate, not an engineering assessment.</b> It compares layouts of your room. It cannot tell you that a room is safe.</p>
+<ul><li>The building. Walls, ceiling and floor never crack or fall in the model.</li><li>Doors and drawers that swing open, glass that breaks, soft carpets and adjustable feet.</li><li>The exact shape and weight of your things. Books and small items are grouped into blocks, and masses are typical values.</li><li>Your walls. The model assumes a pair of brackets that each hold about 1,000 N (225 lbf). Real strength depends on the wall, the screws and the furniture.</li><li>People. Nobody moves, ducks or holds on.</li><li>Aftershocks, and earthquakes unlike the twelve recordings.</li></ul>
+</div></section>
+<section id="advice"><h2>What official guides say</h2><div class="txt">
+<p>The fixes follow public advice. Check the guide for your own country: walls and furniture differ.</p>
+<ul>
+<li><b>New Zealand.</b> The Natural Hazards Commission explains <a href="https://www.naturalhazards.govt.nz/be-prepared/tenants/secure-tall-and-heavy-furniture/">how to fix tall furniture to wall studs</a>, also for tenants.</li>
+<li><b>USA.</b> Ready.gov asks people to <a href="https://www.ready.gov/earthquakes">secure heavy items and store breakable ones low</a>. The Earthquake Country Alliance has <a href="https://www.earthquakecountry.org/step1/">a room-by-room list</a>.</li>
+<li><b>Italy.</b> The Civil Protection Department advises <a href="https://emergenze.protezionecivile.gov.it/static/eeb63f30b2a5c7cfd35a1f3c52a00092/Pieg_IoNonRischioDPC2012.pdf">keeping heavy furniture away from beds and fixing shelves to the wall</a> (in Italian).</li>
+<li><b>Japan.</b> The Tokyo Fire Department reports that <a href="https://www.tfd.metro.tokyo.lg.jp/content/000010466.pdf">about 30 to 50% of people hurt in recent earthquakes</a> were hurt by furniture that fell, tipped or moved (in Japanese).</li>
+</ul>
+<p>If the ground shakes while you are in bed, Ready.gov says to stay there, turn face down and cover your head and neck with a pillow.</p>
+</div></section>
+<section><h2>Data and privacy</h2><div class="txt">
+<p>Everything runs in your browser. Your room is stored on this device, and in a link only when you copy one. Nothing is sent anywhere.</p>
+<p>Recordings: New Zealand GeoNet programme and its sponsors NHC, Earth Sciences NZ, LINZ, NEMA and MBIE (CC BY 3.0 NZ); INGV, networks IV and 3A (CC BY 4.0); Southern California Seismic Network and SCEDC, doi 10.7914/SN/CI and 10.7909/C3WD3xH1; US Geological Survey network NP, doi 10.7914/SN/NP, through EarthScope. They were filtered and resampled for this tool.</p>
+<p>Housner, G. W. (1963). The behavior of inverted pendulum structures during earthquakes. <i>Bulletin of the Seismological Society of America</i>, 53(2). Worden, C. B. and others (2012). Probabilistic relationships between ground-motion parameters and Modified Mercalli intensity in California. <i>Bulletin of the Seismological Society of America</i>, 102(1).</p>
+</div></section>
+</main>
+</body>
+</html>
