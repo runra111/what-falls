@@ -4,7 +4,7 @@
 
 **Track:** the event text we have names no separate tracks; choose the general entry.
 
-**Links:** live page https://runra111.github.io/what-falls/, repository https://github.com/runra111/what-falls, video https://youtu.be/y2px6Kj89AU
+**Links:** live page https://runra111.github.io/what-falls/, repository https://github.com/runra111/what-falls, video https://youtu.be/BQrsdMjNJ0w
 
 ## Inspiration
 
@@ -71,6 +71,6 @@ typescript, three.js, rapier, webassembly, web-workers, vite, python, obspy
 - **Vite, TypeScript, Playwright, ObsPy, NumPy, SciPy:** build, tests, preparing the recordings.
 - **Safety advice** is linked to its publishers: Natural Hazards Commission (New Zealand), Ready.gov and Earthquake Country Alliance (USA), Civil Protection Department (Italy), Tokyo Fire Department (Japan).
 - **AI:** the code, texts and design were written with Claude Code (Anthropic) under the entrant's direction. The app itself uses no AI.
-- **Video:** screen recordings of the real app. The fix search is sped up, and the video says so. The sound was synthesised from the same recorded shaking.
+- **Video:** screen recordings of the real app. The fix search is sped up, and the video says so. The rumble was synthesised from the same recorded shaking, and the narration was generated with ElevenLabs (elevenlabs.io).
 
 No template or UI kit was used. All work was done after 14 December 2026.

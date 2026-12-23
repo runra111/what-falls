@@ -4,7 +4,7 @@
 
 ![A bedroom after a simulated shake: the bookcase has tipped across the floor](submission/shots/1-after-the-shake.jpg)
 
-**Live page:** https://runra111.github.io/what-falls/ · **Video:** https://youtu.be/y2px6Kj89AU
+**Live page:** https://runra111.github.io/what-falls/ · **Video:** https://youtu.be/BQrsdMjNJ0w
 
 ## The problem
 
